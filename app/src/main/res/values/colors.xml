@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian_bg">#FF010000</color>
+    <color name="obsidian_surface">#FF0D0C0A</color>
+    <color name="obsidian_card">#FF15130F</color>
+    <color name="warm_ivory_text">#FFF5EFE0</color>
+    <color name="metallic_gold">#FFD4AF37</color>
+    <color name="champagne_gold">#FFC9A24B</color>
+    <color name="cream_bg">#FFF7F3EA</color>
+    <color name="ivory_surface">#FFFFFDF7</color>
+    <color name="deep_charcoal">#FF292824</color>
+    <color name="soft_beige">#FFE9E2D5</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

@@ -1,0 +1,1430 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- PRIMITIVE HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      // Primary Owner: tamizharasuselvaraj08@gmail.com
+      // Transition fallback: pungudiselvam@gmail.com (remove ONLY after new owner verifies full access & Firebase/GCP IAM transfer)
+      return isSignedIn() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email.lower() in [
+               'tamizharasuselvaraj08@gmail.com',
+               'pungudiselvam@gmail.com'
+             ];
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function roleDocExists() {
+      return exists(/databases/$(database)/documents/roles/$(request.auth.uid));
+    }
+
+    function getRoleDoc() {
+      return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        (userDocExists() && getUserDoc().status == 'ACTIVE')
+      );
+    }
+
+    function isSuspended() {
+      return isSignedIn() && !isBootstrappedAdmin() && userDocExists() && getUserDoc().status == 'SUSPENDED';
+    }
+
+    function isOwnerAccount() {
+      return isBootstrappedAdmin();
+    }
+
+    function isSuperAdmin() {
+      return isOwnerAccount();
+    }
+
+    function isFaculty() {
+      return isSignedIn() && isActiveUser() && roleDocExists() && getRoleDoc().role == 'FACULTY';
+    }
+
+    function isEliteStudent() {
+      return isSignedIn() && isActiveUser() && roleDocExists() && getRoleDoc().role == 'ELITE_STUDENT';
+    }
+
+    function isEmergencyLocked() {
+      return exists(/databases/$(database)/documents/system_settings/global) &&
+             get(/databases/$(database)/documents/system_settings/global).data.emergencyLockActive == true;
+    }
+
+    function validTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION HELPERS ---
+
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.registerNumber is string && data.registerNumber.size() >= 1 && data.registerNumber.size() <= 40 &&
+             data.department is string && data.department.size() >= 2 && data.department.size() <= 80 &&
+             data.role in ['SUPER_ADMIN', 'FACULTY', 'ELITE_STUDENT', 'ACADEMIC_STUDENT'] &&
+             data.status in ['PENDING', 'ACTIVE', 'SUSPENDED'] &&
+             (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 30)) &&
+             (!('section' in data) || (data.section is string && data.section.size() <= 20)) &&
+             (!('requestedRole' in data) || data.requestedRole in ['FACULTY', 'ELITE_STUDENT', 'ACADEMIC_STUDENT']) &&
+             (!('publicKeyPem' in data) || (data.publicKeyPem is string && data.publicKeyPem.size() <= 2048)) &&
+             (!('keyVersion' in data) || (data.keyVersion is int && data.keyVersion >= 1 && data.keyVersion <= 1000)) &&
+             (!('lastSeenText' in data) || (data.lastSeenText is string && data.lastSeenText.size() <= 60)) &&
+             (!('online' in data) || data.online is bool) &&
+             (!('blockedUids' in data) || (data.blockedUids is list && data.blockedUids.size() <= 200)) &&
+             (!('phoneE164' in data) || (data.phoneE164 is string && data.phoneE164.size() <= 24)) &&
+             (!('phoneVerified' in data) || data.phoneVerified is bool) &&
+             (!('phoneVerifiedAt' in data) || data.phoneVerifiedAt == null || validTimestamp(data.phoneVerifiedAt)) &&
+             (!('designation' in data) || (data.designation is string && data.designation.size() <= 80)) &&
+             (!('avatarBase64' in data) || (data.avatarBase64 is string && data.avatarBase64.size() <= 150000)) &&
+             (!('profileEditAuthorizedUids' in data) || (data.profileEditAuthorizedUids is list && data.profileEditAuthorizedUids.size() <= 100)) &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidDirectoryEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+             data.department is string && data.department.size() >= 2 && data.department.size() <= 80 &&
+             data.role in ['SUPER_ADMIN', 'FACULTY', 'ELITE_STUDENT', 'ACADEMIC_STUDENT'] &&
+             data.status in ['PENDING', 'ACTIVE', 'SUSPENDED'] &&
+             (!('registerNumber' in data) || (data.registerNumber is string && data.registerNumber.size() <= 40)) &&
+             (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 30)) &&
+             (!('designation' in data) || (data.designation is string && data.designation.size() <= 80)) &&
+             (!('avatarBase64' in data) || (data.avatarBase64 is string && data.avatarBase64.size() <= 150000)) &&
+             (!('publicKeyPem' in data) || (data.publicKeyPem is string && data.publicKeyPem.size() <= 2048)) &&
+             (!('online' in data) || data.online is bool) &&
+             !('email' in data) && !('phone' in data) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidRoleAssignment(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.role in ['SUPER_ADMIN', 'FACULTY', 'ELITE_STUDENT', 'ACADEMIC_STUDENT'] &&
+             data.assignedBy is string && data.assignedBy.size() >= 1 && data.assignedBy.size() <= 128 &&
+             (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidDepartment(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.code is string && data.code.size() >= 2 && data.code.size() <= 20 &&
+             data.active is bool &&
+             data.createdBy is string && data.createdBy.size() <= 128 &&
+             validTimestamp(data.createdAt);
+    }
+
+    function isValidGroup(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.category in ['ELITE_STUDENTS', 'FACULTY', 'DEPARTMENT', 'SUBJECT', 'ANNOUNCEMENTS', 'PROJECT'] &&
+             data.department is string && data.department.size() >= 2 && data.department.size() <= 80 &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 500 &&
+             data.restrictedOnly is bool &&
+             (!('additionalAdminUids' in data) || (data.additionalAdminUids is list && data.additionalAdminUids.size() <= 500)) &&
+             (!('groupOwnerId' in data) || (data.groupOwnerId is string && data.groupOwnerId.size() <= 128)) &&
+             (!('groupAdminIds' in data) || (data.groupAdminIds is list && data.groupAdminIds.size() <= 500)) &&
+             (!('blockedMemberUids' in data) || (data.blockedMemberUids is list && data.blockedMemberUids.size() <= 500)) &&
+             (!('adminOnlyMessaging' in data) || data.adminOnlyMessaging is bool) &&
+             (!('sharingPermission' in data) || data.sharingPermission in ['OWNER_ONLY', 'OWNER_AND_ADMINS', 'ALL_MEMBERS']) &&
+             (!('archived' in data) || data.archived is bool) &&
+             (!('avatarBase64' in data) || (data.avatarBase64 is string && data.avatarBase64.size() <= 150000)) &&
+             (!('canManageMembers' in data) || data.canManageMembers is bool) &&
+             (!('canEditGroup' in data) || data.canEditGroup is bool) &&
+             (!('requireApproval' in data) || data.requireApproval is bool) &&
+             (!('isPrivateInviteOnly' in data) || data.isPrivateInviteOnly is bool) &&
+             (!('allowAttachments' in data) || data.allowAttachments is bool) &&
+             (!('allowDocumentSharing' in data) || data.allowDocumentSharing is bool) &&
+             (!('restrictForwarding' in data) || data.restrictForwarding is bool) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+             (!('mutedByUids' in data) || (data.mutedByUids is list && data.mutedByUids.size() <= 500)) &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidGroupMember(data) {
+      return data.groupId is string && data.groupId.size() >= 1 && data.groupId.size() <= 128 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+             (!('role' in data) || data.role in ['MEMBER', 'ADMIN', 'OWNER']) &&
+             data.status in ['APPROVED', 'PENDING', 'REMOVED'] &&
+             data.approvedBy is string && data.approvedBy.size() <= 128 &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidConversation(data) {
+      return data.type in ['DIRECT', 'GROUP'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 500 &&
+             (!('groupId' in data) || (data.groupId is string && data.groupId.size() <= 128)) &&
+             (!('pinnedByUids' in data) || (data.pinnedByUids is list && data.pinnedByUids.size() <= 100)) &&
+             (!('archivedByUids' in data) || (data.archivedByUids is list && data.archivedByUids.size() <= 100)) &&
+             (!('mutedByUids' in data) || (data.mutedByUids is list && data.mutedByUids.size() <= 100)) &&
+             (!('typingUids' in data) || (data.typingUids is list && data.typingUids.size() <= 100)) &&
+             (!('lastMessagePreview' in data) || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200)) &&
+             (!('lastMessageSenderId' in data) || (data.lastMessageSenderId is string && data.lastMessageSenderId.size() <= 128)) &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data, convId) {
+      return data.conversationId == convId &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 500 &&
+             data.messageType in ['E2EE_TEXT', 'TEXT', 'VOICE_NOTE', 'IMAGE_ATTACHMENT', 'DOC_ATTACHMENT', 'PAPER_CARD'] &&
+             data.ciphertext is string && data.ciphertext.size() >= 1 && data.ciphertext.size() <= 8192 &&
+             (!('iv' in data) || (data.iv is string && data.iv.size() <= 64)) &&
+             (!('wrappedKeys' in data) || data.wrappedKeys is map) &&
+             (!('senderRole' in data) || (data.senderRole is string && data.senderRole.size() <= 40)) &&
+             (!('paperId' in data) || (data.paperId is string && data.paperId.size() <= 128)) &&
+             (!('paperTitle' in data) || (data.paperTitle is string && data.paperTitle.size() <= 160)) &&
+             (!('replyToMessageId' in data) || (data.replyToMessageId is string && data.replyToMessageId.size() <= 128)) &&
+             (!('replyPreview' in data) || (data.replyPreview is string && data.replyPreview.size() <= 140)) &&
+             (!('reactions' in data) || data.reactions is map) &&
+             data.edited is bool &&
+             data.deleted is bool &&
+             data.deliveryStatus in ['SENT', 'DELIVERED', 'READ'] &&
+             (!('readByUids' in data) || (data.readByUids is list && data.readByUids.size() <= 100)) &&
+             (!('mediaId' in data) || (data.mediaId is string && data.mediaId.size() <= 128)) &&
+             (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 160)) &&
+             (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 120)) &&
+             (!('fileExtension' in data) || (data.fileExtension is string && data.fileExtension.size() <= 16 &&
+               !(data.fileExtension in ['apk','exe','msi','bat','cmd','sh','ps1','js','mjs','html','htm','svg','dex','jar','so','dll','scr','vbs']))) &&
+             (!('fileCategory' in data) || (data.fileCategory is string && data.fileCategory.size() <= 40)) &&
+             (!('fileSizeBytes' in data) || (data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 4194304)) &&
+             (!('audioDurationMs' in data) || (data.audioDurationMs is int && data.audioDurationMs >= 0 && data.audioDurationMs <= 1800000)) &&
+             (!('allowDownload' in data) || data.allowDownload is bool) &&
+             (!('forwardingRestricted' in data) || data.forwardingRestricted is bool) &&
+             (!('chunkCount' in data) || (data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 10)) &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidPaper(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+             data.subjectName is string && data.subjectName.size() >= 2 && data.subjectName.size() <= 100 &&
+             data.subjectCode is string && data.subjectCode.size() >= 2 && data.subjectCode.size() <= 30 &&
+             data.department is string && data.department.size() >= 2 && data.department.size() <= 80 &&
+             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
+             data.semester is string && data.semester.size() >= 1 && data.semester.size() <= 30 &&
+             data.examType is string && data.examType.size() >= 2 && data.examType.size() <= 50 &&
+             data.confidentialityLevel in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL', 'ELITE_RESTRICTED'] &&
+             data.authorizedUids is list && data.authorizedUids.size() >= 1 && data.authorizedUids.size() <= 100 &&
+             (!('authorizedGroupIds' in data) || (data.authorizedGroupIds is list && data.authorizedGroupIds.size() <= 20)) &&
+             (!('authorizedGroupNames' in data) || (data.authorizedGroupNames is list && data.authorizedGroupNames.size() <= 20)) &&
+             data.facultyId is string && data.facultyId.size() >= 1 && data.facultyId.size() <= 128 &&
+             data.facultyName is string && data.facultyName.size() >= 2 && data.facultyName.size() <= 80 &&
+             data.status in ['ACTIVE', 'REVOKED', 'EXPIRED'] &&
+             data.malwareScanStatus == 'VERIFIED_CLEAN' &&
+             (!('fileType' in data) || (data.fileType is string && data.fileType.size() <= 30)) &&
+             (!('fileSizeBytes' in data) || (data.fileSizeBytes is int && data.fileSizeBytes >= 0)) &&
+             (!('pageCount' in data) || (data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 500)) &&
+             data.expiresAt is timestamp &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidPaperContent(data, paperId) {
+      return data.paperId == paperId &&
+             data.facultyId is string && data.facultyId.size() >= 1 && data.facultyId.size() <= 128 &&
+             data.authorizedUids is list && data.authorizedUids.size() >= 1 && data.authorizedUids.size() <= 100 &&
+             data.confidentialityLevel in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL', 'ELITE_RESTRICTED'] &&
+             data.structuredText is string && data.structuredText.size() >= 1 && data.structuredText.size() <= 120000 &&
+             (!('pdfBase64' in data) || (data.pdfBase64 is string && data.pdfBase64.size() <= 600000)) &&
+             (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 160)) &&
+             validTimestamp(data.createdAt);
+    }
+
+    function isValidViewingSession(data) {
+      return data.paperId is string && data.paperId.size() >= 1 && data.paperId.size() <= 128 &&
+             data.paperTitle is string && data.paperTitle.size() >= 1 && data.paperTitle.size() <= 160 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+             data.registerNumber is string && data.registerNumber.size() >= 1 && data.registerNumber.size() <= 40 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+             data.status in ['ACTIVE', 'EXPIRED', 'REVOKED'] &&
+             (!('deviceInfo' in data) || (data.deviceInfo is string && data.deviceInfo.size() <= 120)) &&
+             data.expiresAt is timestamp &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidPaperAccessLog(data) {
+      return data.paperId is string && data.paperId.size() <= 128 &&
+             data.paperTitle is string && data.paperTitle.size() <= 160 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() <= 80 &&
+             data.facultyId is string && data.facultyId.size() <= 128 &&
+             data.action in [
+               'PREVIEW_OPENED', 'PREVIEW_CLOSED', 'ACCESS_DENIED',
+               'DOCUMENT_OPENED', 'SESSION_STARTED', 'PAGE_CHANGED',
+               'DOCUMENT_CLOSED', 'SESSION_EXPIRED', 'ACCESS_REVOKED',
+               'SCREENSHOT_DETECTED', 'SCREENSHOT_BLOCKED_PLATFORM'
+             ] &&
+             (!('registerNumber' in data) || (data.registerNumber is string && data.registerNumber.size() <= 40)) &&
+             (!('sessionId' in data) || (data.sessionId is string && data.sessionId.size() <= 128)) &&
+             (!('durationSeconds' in data) || (data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400)) &&
+             (!('pageNumber' in data) || (data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 500)) &&
+             (!('totalPages' in data) || (data.totalPages is int && data.totalPages >= 1 && data.totalPages <= 500)) &&
+             (!('accessStatus' in data) || (data.accessStatus is string && data.accessStatus.size() <= 40)) &&
+             (!('deviceInfo' in data) || (data.deviceInfo is string && data.deviceInfo.size() <= 120)) &&
+             (!('captureState' in data) || (data.captureState is string && data.captureState.size() <= 50)) &&
+             validTimestamp(data.createdAt);
+    }
+
+    function isValidRecipientTracking(data) {
+      return data.paperId is string && data.paperId.size() >= 1 && data.paperId.size() <= 128 &&
+             data.paperTitle is string && data.paperTitle.size() >= 1 && data.paperTitle.size() <= 160 &&
+             data.facultyId is string && data.facultyId.size() >= 1 && data.facultyId.size() <= 128 &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80 &&
+             data.registerNumber is string && data.registerNumber.size() >= 1 && data.registerNumber.size() <= 40 &&
+             (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+             (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 30)) &&
+             (!('assignedGroups' in data) || (data.assignedGroups is list && data.assignedGroups.size() <= 20)) &&
+             data.sentStatus in ['SENT', 'FAILED'] &&
+             data.deliveryStatus in ['DELIVERED', 'PENDING', 'REVOKED'] &&
+             data.readStatus in ['UNSEEN', 'SEEN'] &&
+             data.totalViewCount is int && data.totalViewCount >= 0 &&
+             data.totalViewingDurationSeconds is int && data.totalViewingDurationSeconds >= 0 &&
+             data.screenshotDetectedCount is int && data.screenshotDetectedCount >= 0 &&
+             (!('screenshotBlockedObservableCount' in data) || (data.screenshotBlockedObservableCount is int && data.screenshotBlockedObservableCount >= 0)) &&
+             (!('captureProtectionState' in data) || data.captureProtectionState in ['SCREENSHOT_BLOCKED', 'SCREENSHOT_DETECTED', 'SCREEN_RECORDING_RESTRICTION', 'UNKNOWN']) &&
+             data.blockedShareAttempts is int && data.blockedShareAttempts >= 0 &&
+             data.blockedDownloadAttempts is int && data.blockedDownloadAttempts >= 0 &&
+             data.accessRevoked is bool &&
+             (!('firstViewedAt' in data) || data.firstViewedAt == null || validTimestamp(data.firstViewedAt)) &&
+             (!('lastViewedAt' in data) || data.lastViewedAt == null || validTimestamp(data.lastViewedAt)) &&
+             (!('revokedAt' in data) || data.revokedAt == null || validTimestamp(data.revokedAt)) &&
+             (!('sessionExpiresAt' in data) || data.sessionExpiresAt == null || data.sessionExpiresAt is timestamp) &&
+             (!('lastSessionId' in data) || data.lastSessionId == null || (data.lastSessionId is string && data.lastSessionId.size() <= 128)) &&
+             (!('lastDeviceInfo' in data) || data.lastDeviceInfo == null || (data.lastDeviceInfo is string && data.lastDeviceInfo.size() <= 120)) &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidPaperRecipientTracking(data) {
+      return data.paper_id is string && data.paper_id.size() >= 1 && data.paper_id.size() <= 128 &&
+             data.recipient_id is string && data.recipient_id.size() >= 1 && data.recipient_id.size() <= 128 &&
+             data.sender_id is string && data.sender_id.size() >= 1 && data.sender_id.size() <= 128 &&
+             validTimestamp(data.sent_at) &&
+             (!('delivered_at' in data) || data.delivered_at == null || validTimestamp(data.delivered_at)) &&
+             (!('first_viewed_at' in data) || data.first_viewed_at == null || validTimestamp(data.first_viewed_at)) &&
+             (!('last_viewed_at' in data) || data.last_viewed_at == null || validTimestamp(data.last_viewed_at)) &&
+             (!('revoked_at' in data) || data.revoked_at == null || validTimestamp(data.revoked_at)) &&
+             (!('updated_at' in data) || data.updated_at == null || validTimestamp(data.updated_at)) &&
+             data.view_count is int && data.view_count >= 0 &&
+             data.total_view_duration is int && data.total_view_duration >= 0 &&
+             data.access_status in ['SENT', 'DELIVERED', 'SEEN', 'UNSEEN', 'BLOCKED', 'REVOKED', 'EXPIRED', 'UNKNOWN'];
+    }
+
+    function isValidDocumentSecurityEvent(data) {
+      return data.paper_id is string && data.paper_id.size() >= 1 && data.paper_id.size() <= 128 &&
+             data.student_id is string && data.student_id.size() >= 1 && data.student_id.size() <= 128 &&
+             data.faculty_id is string && data.faculty_id.size() >= 1 && data.faculty_id.size() <= 128 &&
+             data.event_type is string && data.event_type.size() >= 2 && data.event_type.size() <= 120 &&
+             validTimestamp(data.event_timestamp) &&
+             data.session_id is string && data.session_id.size() >= 1 && data.session_id.size() <= 128 &&
+             data.device_type is string && data.device_type.size() >= 1 && data.device_type.size() <= 120 &&
+             data.event_result in ['BLOCKED', 'DENIED', 'FLAGGED', 'UNKNOWN'] &&
+             data.blocking_reason is string && data.blocking_reason.size() >= 2 && data.blocking_reason.size() <= 300 &&
+             data.evidence_source is string && data.evidence_source.size() >= 2 && data.evidence_source.size() <= 120 &&
+             data.verification_status in ['VERIFIED_PLATFORM', 'POLICY_BLOCKED', 'PLATFORM_LIMITATION', 'UNKNOWN'];
+    }
+
+    function isValidDocumentViewingSession(data) {
+      return data.paper_id is string && data.paper_id.size() >= 1 && data.paper_id.size() <= 128 &&
+             data.student_id is string && data.student_id.size() >= 1 && data.student_id.size() <= 128 &&
+             data.faculty_id is string && data.faculty_id.size() >= 1 && data.faculty_id.size() <= 128 &&
+             validTimestamp(data.session_started_at) &&
+             (!('session_ended_at' in data) || data.session_ended_at == null || validTimestamp(data.session_ended_at)) &&
+             data.duration is int && data.duration >= 0 && data.duration <= 86400 &&
+             data.session_status in ['ACTIVE', 'CLOSED', 'EXPIRED', 'REVOKED'];
+    }
+
+    function isValidFacultySecurityNotification(data) {
+      return data.faculty_id is string && data.faculty_id.size() >= 1 && data.faculty_id.size() <= 128 &&
+             data.student_id is string && data.student_id.size() >= 1 && data.student_id.size() <= 128 &&
+             data.paper_id is string && data.paper_id.size() >= 1 && data.paper_id.size() <= 128 &&
+             data.event_id is string && data.event_id.size() >= 1 && data.event_id.size() <= 128 &&
+             data.notification_type is string && data.notification_type.size() >= 2 && data.notification_type.size() <= 80 &&
+             validTimestamp(data.created_at) &&
+             data.read_status in ['UNREAD', 'READ'] &&
+             data.investigation_status in ['NEW', 'UNDER_REVIEW', 'INVESTIGATING', 'RESOLVED', 'FALSE_POSITIVE', 'ESCALATED_TO_ADMIN'];
+    }
+
+    function isValidSecurityEvent(data) {
+      return data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80 &&
+             data.registerNumber is string && data.registerNumber.size() >= 1 && data.registerNumber.size() <= 40 &&
+             data.paperId is string && data.paperId.size() >= 1 && data.paperId.size() <= 128 &&
+             data.paperTitle is string && data.paperTitle.size() >= 1 && data.paperTitle.size() <= 160 &&
+             data.attemptedAction is string && data.attemptedAction.size() >= 2 && data.attemptedAction.size() <= 120 &&
+             data.result in ['BLOCKED', 'DENIED', 'FLAGGED'] &&
+             data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] &&
+             data.classification in ['BLOCKED_ATTEMPT', 'SUSPICIOUS_ACTIVITY', 'CONFIRMED_INCIDENT'] &&
+             data.reasonForRejection is string && data.reasonForRejection.size() >= 2 && data.reasonForRejection.size() <= 300 &&
+             data.responsibleFacultyId is string && data.responsibleFacultyId.size() >= 1 && data.responsibleFacultyId.size() <= 128 &&
+             (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+             (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 30)) &&
+             (!('senderId' in data) || (data.senderId is string && data.senderId.size() <= 128)) &&
+             (!('recipientId' in data) || (data.recipientId is string && data.recipientId.size() <= 128)) &&
+             (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() <= 80)) &&
+             (!('groupId' in data) || (data.groupId is string && data.groupId.size() <= 128)) &&
+             (!('sessionId' in data) || (data.sessionId is string && data.sessionId.size() <= 128)) &&
+             (!('deviceInfo' in data) || (data.deviceInfo is string && data.deviceInfo.size() <= 120)) &&
+             (!('eventCategory' in data) || data.eventCategory in [
+               'SHARE_ATTEMPT', 'DOWNLOAD_ATTEMPT', 'SCREENSHOT_EVENT', 'ACCESS_VIOLATION',
+               'UNAUTHORIZED_MESSAGE_BLOCKED', 'UNAUTHORIZED_ATTACHMENT_BLOCKED',
+               'FORWARD_BLOCKED', 'DOWNLOAD_BLOCKED', 'PRINT_BLOCKED',
+               'ACCESS_BLOCKED', 'SCREENSHOT_DETECTED', 'CAPTURE_PROTECTION_APPLIED',
+               'ACCESS_GRANTED', 'ACCESS_REVOKED'
+             ]) &&
+             validTimestamp(data.createdAt);
+    }
+
+    function isValidInvestigation(data) {
+      return data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 128 &&
+             data.paperId is string && data.paperId.size() >= 1 && data.paperId.size() <= 128 &&
+             data.paperTitle is string && data.paperTitle.size() >= 1 && data.paperTitle.size() <= 160 &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80 &&
+             data.facultyId is string && data.facultyId.size() >= 1 && data.facultyId.size() <= 128 &&
+             data.status in ['NEW', 'UNDER_REVIEW', 'INVESTIGATING', 'RESOLVED', 'FALSE_POSITIVE', 'ESCALATED_TO_ADMIN'] &&
+             data.notes is list && data.notes.size() <= 50 &&
+             (!('registerNumber' in data) || (data.registerNumber is string && data.registerNumber.size() <= 40)) &&
+             (!('lastActionBy' in data) || (data.lastActionBy is string && data.lastActionBy.size() <= 80)) &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return data.recipientUid is string && data.recipientUid.size() >= 1 && data.recipientUid.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
+             data.type is string && data.type.size() >= 1 && data.type.size() <= 50 &&
+             data.priority in ['CRITICAL', 'HIGH', 'NORMAL'] &&
+             data.read is bool &&
+             (!('paperId' in data) || (data.paperId is string && data.paperId.size() <= 128)) &&
+             (!('paperTitle' in data) || (data.paperTitle is string && data.paperTitle.size() <= 160)) &&
+             (!('eventId' in data) || (data.eventId is string && data.eventId.size() <= 128)) &&
+             (!('studentId' in data) || (data.studentId is string && data.studentId.size() <= 128)) &&
+             (!('studentName' in data) || (data.studentName is string && data.studentName.size() <= 80)) &&
+             (!('studentRegisterNumber' in data) || (data.studentRegisterNumber is string && data.studentRegisterNumber.size() <= 40)) &&
+             (!('studentDepartment' in data) || (data.studentDepartment is string && data.studentDepartment.size() <= 80)) &&
+             (!('studentYear' in data) || (data.studentYear is string && data.studentYear.size() <= 30)) &&
+             (!('targetRecipientId' in data) || (data.targetRecipientId is string && data.targetRecipientId.size() <= 128)) &&
+             (!('targetRecipientName' in data) || (data.targetRecipientName is string && data.targetRecipientName.size() <= 80)) &&
+             (!('attemptedAction' in data) || (data.attemptedAction is string && data.attemptedAction.size() <= 120)) &&
+             (!('actionResult' in data) || (data.actionResult is string && data.actionResult.size() <= 40)) &&
+             validTimestamp(data.createdAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid.size() <= 128 &&
+             data.actorName is string && data.actorName.size() <= 80 &&
+             data.actorRole is string && data.actorRole.size() <= 40 &&
+             data.action is string && data.action.size() <= 100 &&
+             data.targetType is string && data.targetType.size() <= 60 &&
+             data.targetId is string && data.targetId.size() <= 128 &&
+             data.details is string && data.details.size() <= 500 &&
+             validTimestamp(data.createdAt);
+    }
+
+    function isValidSystemSettings(data) {
+      return data.emergencyLockActive is bool &&
+             data.emergencyLockReason is string && data.emergencyLockReason.size() <= 300 &&
+             data.sessionTimeoutMinutes is int && data.sessionTimeoutMinutes >= 1 && data.sessionTimeoutMinutes <= 120 &&
+             (!('activatedByUid' in data) || (data.activatedByUid is string && data.activatedByUid.size() <= 128)) &&
+             (!('activatedByName' in data) || (data.activatedByName is string && data.activatedByName.size() <= 80)) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isOwnerAccount() || isFaculty());
+      allow list: if isSignedIn() && (isOwnerAccount() || resource.data.userId == request.auth.uid);
+
+      // Self-registration: non-owners enter directly as ACTIVE ACADEMIC_STUDENT (zero privilege escalation)
+      allow create: if isValidId(userId) && isSignedIn() &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'registerNumber', 'department', 'role', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidUserAccount(incoming()) &&
+                       (
+                         (isOwnerAccount() && incoming().role == 'SUPER_ADMIN' && incoming().status == 'ACTIVE') ||
+                         (!isOwnerAccount() && incoming().role == 'ACADEMIC_STUDENT' && incoming().status in ['ACTIVE', 'PENDING'])
+                       );
+
+      // Update:
+      //  - Primary OWNER can govern roles/status (no second SUPER_ADMIN) and edit own protected profile + authorized editor list
+      //  - Explicitly authorized editors listed on the Owner's profileEditAuthorizedUids can update ONLY safe Owner profile fields
+      //  - Normal users can update only their own safe profile/key/presence/blocked fields (never role, status, or profileEditAuthorizedUids)
+      allow update: if isValidId(userId) && isSignedIn() &&
+                       isValidUserAccount(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           isOwnerAccount() &&
+                           (isOwner(userId) || incoming().role != 'SUPER_ADMIN') &&
+                           (existing().role != 'SUPER_ADMIN' || isOwner(userId))
+                         ) ||
+                         (
+                           existing().role == 'SUPER_ADMIN' &&
+                           'profileEditAuthorizedUids' in existing() &&
+                           request.auth.uid in existing().profileEditAuthorizedUids &&
+                           incoming().role == existing().role &&
+                           incoming().status == existing().status &&
+                           incoming().profileEditAuthorizedUids == existing().profileEditAuthorizedUids &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'designation', 'department', 'academicYear', 'section', 'avatarBase64', 'updatedAt'])
+                         ) ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().status == existing().status &&
+                           (
+                             incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'designation', 'department', 'academicYear', 'section', 'avatarBase64', 'publicKeyPem', 'keyVersion', 'lastSeenText', 'online', 'blockedUids', 'updatedAt']) ||
+                             (
+                               incoming().diff(existing()).affectedKeys().hasOnly(['phoneE164', 'phoneVerified', 'phoneVerifiedAt', 'updatedAt']) &&
+                               incoming().phoneVerified == true &&
+                               'phone_number' in request.auth.token &&
+                               request.auth.token.phone_number == incoming().phoneE164
+                             )
+                           )
+                         )
+                       );
+    }
+
+    match /directory/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (isOwner(userId) || existing().status == 'ACTIVE' || isSuperAdmin() || isFaculty());
+      allow list: if isSignedIn() && (resource.data.status == 'ACTIVE' || isBootstrappedAdmin() || isSuperAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isValidId(userId) && isSignedIn() &&
+                       isValidDirectoryEntry(incoming()) &&
+                       (
+                         isSuperAdmin() ||
+                         (isOwner(userId) && incoming().userId == request.auth.uid &&
+                           ((isBootstrappedAdmin() && incoming().role == 'SUPER_ADMIN' && incoming().status == 'ACTIVE') ||
+                            (!isBootstrappedAdmin() && incoming().role == 'ACADEMIC_STUDENT' && incoming().status in ['ACTIVE', 'PENDING'])))
+                       );
+
+      allow update: if isValidId(userId) && isSignedIn() &&
+                       isValidDirectoryEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       (
+                         (
+                           isOwnerAccount() &&
+                           (isOwner(userId) || incoming().role != 'SUPER_ADMIN')
+                         ) ||
+                         (
+                           existing().role == 'SUPER_ADMIN' &&
+                           exists(/databases/$(database)/documents/users/$(userId)) &&
+                           'profileEditAuthorizedUids' in get(/databases/$(database)/documents/users/$(userId)).data &&
+                           request.auth.uid in get(/databases/$(database)/documents/users/$(userId)).data.profileEditAuthorizedUids &&
+                           incoming().role == existing().role &&
+                           incoming().status == existing().status &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'designation', 'department', 'academicYear', 'avatarBase64', 'updatedAt'])
+                         ) ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().status == existing().status &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'designation', 'department', 'academicYear', 'avatarBase64', 'publicKeyPem', 'online', 'updatedAt'])
+                         )
+                       );
+    }
+
+    match /roles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isOwnerAccount());
+      allow list: if isSignedIn() && (isOwnerAccount() || resource.data.userId == request.auth.uid);
+
+      allow create: if isValidId(userId) && isSignedIn() &&
+                       isValidRoleAssignment(incoming()) &&
+                       incoming().userId == userId &&
+                       isOwnerAccount() &&
+                       (isOwner(userId) || incoming().role != 'SUPER_ADMIN');
+
+      allow update: if isValidId(userId) && isOwnerAccount() &&
+                       isValidRoleAssignment(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       (isOwner(userId) || incoming().role != 'SUPER_ADMIN') &&
+                       (existing().role != 'SUPER_ADMIN' || isOwner(userId));
+
+      allow delete: if isValidId(userId) && isOwnerAccount() && !isOwner(userId);
+    }
+
+    match /departments/{deptId} {
+      allow get: if isValidId(deptId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.active == true;
+      allow create, update: if isValidId(deptId) && isOwnerAccount() && isValidDepartment(incoming());
+      allow delete: if isValidId(deptId) && isOwnerAccount();
+    }
+
+    match /groups/{groupId} {
+      // STRICT GROUP PRIVACY: Group membership strictly determines visibility (no global OWNER or ADMIN bypass)
+      allow get: if isValidId(groupId) && isSignedIn() && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isValidId(groupId) && isSignedIn() &&
+                       isValidGroup(incoming()) &&
+                       (isOwnerAccount() || isFaculty()) &&
+                       incoming().adminUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids;
+
+      allow update: if isValidId(groupId) && isSignedIn() &&
+                       isValidGroup(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Group Owner has full update authority (keeping owner UID unchanged)
+                         (existing().adminUid == request.auth.uid &&
+                          incoming().adminUid == existing().adminUid &&
+                          existing().adminUid in incoming().memberUids) ||
+                         // Appointed Group Admins can manage members/settings/sharing, but CANNOT change Group Owner, remove Group Owner, or archive the group
+                         ('additionalAdminUids' in existing() &&
+                          request.auth.uid in existing().additionalAdminUids &&
+                          incoming().adminUid == existing().adminUid &&
+                          existing().adminUid in incoming().memberUids &&
+                          (!('groupOwnerId' in incoming()) || incoming().groupOwnerId == existing().adminUid) &&
+                          (!('archived' in incoming()) || !('archived' in existing()) || incoming().archived == existing().archived)) ||
+                         (request.auth.uid in existing().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['mutedByUids', 'updatedAt'])) ||
+                         // Voluntary member leave (cannot leave as owner; removes only self)
+                         (request.auth.uid in existing().memberUids &&
+                          request.auth.uid != existing().adminUid &&
+                          !(request.auth.uid in incoming().memberUids) &&
+                          existing().memberUids.size() == incoming().memberUids.size() + 1 &&
+                          incoming().memberUids.hasOnly(existing().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])) ||
+                         // Private invite join strictly backed by a redeemed invitation proof document
+                         (!(request.auth.uid in existing().memberUids) &&
+                          (!('blockedMemberUids' in existing()) || !(request.auth.uid in existing().blockedMemberUids)) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                          existing().memberUids.hasOnly(incoming().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
+                          exists(/databases/$(database)/documents/group_invites_redeemed/$(groupId + '_' + request.auth.uid)))
+                       );
+
+      allow delete: if isValidId(groupId) && isSignedIn() && existing().adminUid == request.auth.uid;
+    }
+
+    function isAdminOfGroupId(groupId) {
+      return groupId is string && groupId.size() > 0 &&
+             exists(/databases/$(database)/documents/groups/$(groupId)) &&
+             (
+               get(/databases/$(database)/documents/groups/$(groupId)).data.adminUid == request.auth.uid ||
+               ('additionalAdminUids' in get(/databases/$(database)/documents/groups/$(groupId)).data &&
+                request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.additionalAdminUids)
+             );
+    }
+
+    match /group_members/{membershipId} {
+      allow get: if isValidId(membershipId) && isSignedIn() && (isAdminOfGroupId(existing().groupId) || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdminOfGroupId(resource.data.groupId));
+      allow create: if isValidId(membershipId) && isSignedIn() && isValidGroupMember(incoming()) && (
+                       isAdminOfGroupId(incoming().groupId) ||
+                       (
+                         membershipId == incoming().groupId + '_' + request.auth.uid &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().status == 'APPROVED' &&
+                         (!('role' in incoming()) || incoming().role == 'MEMBER') &&
+                         exists(/databases/$(database)/documents/group_invites_redeemed/$(incoming().groupId + '_' + request.auth.uid))
+                       )
+                     );
+      allow update: if isValidId(membershipId) && isSignedIn() && isValidGroupMember(incoming()) && isAdminOfGroupId(existing().groupId) && incoming().groupId == existing().groupId;
+      allow delete: if isValidId(membershipId) && isSignedIn() && isAdminOfGroupId(existing().groupId);
+    }
+
+    function canModifyConversationParticipants(conv) {
+      return 'groupId' in conv && conv.groupId is string && conv.groupId.size() > 0 &&
+             exists(/databases/$(database)/documents/groups/$(conv.groupId)) &&
+             (
+               get(/databases/$(database)/documents/groups/$(conv.groupId)).data.adminUid == request.auth.uid ||
+               ('additionalAdminUids' in get(/databases/$(database)/documents/groups/$(conv.groupId)).data &&
+                request.auth.uid in get(/databases/$(database)/documents/groups/$(conv.groupId)).data.additionalAdminUids)
+             );
+    }
+
+    match /conversations/{convId} {
+      allow get: if isValidId(convId) && isSignedIn() && request.auth.uid in existing().participantUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participantUids;
+
+      allow create: if isValidId(convId) && isSignedIn() &&
+                       !isSuspended() &&
+                       isValidConversation(incoming()) &&
+                       request.auth.uid in incoming().participantUids;
+
+      allow update: if isValidId(convId) && isSignedIn() &&
+                       !isSuspended() &&
+                       isValidConversation(incoming()) &&
+                       (
+                         request.auth.uid in existing().participantUids ||
+                         canModifyConversationParticipants(existing()) ||
+                         (
+                           'groupId' in existing() && existing().groupId is string &&
+                           exists(/databases/$(database)/documents/group_invites_redeemed/$(existing().groupId + '_' + request.auth.uid))
+                         )
+                       ) &&
+                       (
+                         incoming().participantUids == existing().participantUids ||
+                         canModifyConversationParticipants(existing()) ||
+                         // Voluntary leave paired group conversation
+                         (request.auth.uid in existing().participantUids &&
+                          !(request.auth.uid in incoming().participantUids) &&
+                          existing().participantUids.size() == incoming().participantUids.size() + 1 &&
+                          incoming().participantUids.hasOnly(existing().participantUids)) ||
+                         // Invite-verified self-add to paired group conversation
+                         (!(request.auth.uid in existing().participantUids) &&
+                          request.auth.uid in incoming().participantUids &&
+                          incoming().participantUids.size() == existing().participantUids.size() + 1 &&
+                          existing().participantUids.hasOnly(incoming().participantUids) &&
+                          'groupId' in existing() && existing().groupId is string &&
+                          exists(/databases/$(database)/documents/group_invites_redeemed/$(existing().groupId + '_' + request.auth.uid)))
+                       ) &&
+                        incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(convId) && isSignedIn() &&
+                       'groupId' in existing() && existing().groupId is string &&
+                       exists(/databases/$(database)/documents/groups/$(existing().groupId)) &&
+                       get(/databases/$(database)/documents/groups/$(existing().groupId)).data.adminUid == request.auth.uid;
+    }
+
+    function isSenderOwnerOfGroup(grp) {
+      return grp.adminUid == request.auth.uid;
+    }
+
+    function isSenderAdminOfGroup(grp) {
+      return grp.adminUid == request.auth.uid ||
+             ('additionalAdminUids' in grp && request.auth.uid in grp.additionalAdminUids);
+    }
+
+    function effectiveGroupSharingMode(grp) {
+      return ('sharingPermission' in grp && grp.sharingPermission in ['OWNER_ONLY', 'OWNER_AND_ADMINS', 'ALL_MEMBERS'])
+        ? grp.sharingPermission
+        : (('adminOnlyMessaging' in grp && grp.adminOnlyMessaging == true) ? 'OWNER_AND_ADMINS' : 'ALL_MEMBERS');
+    }
+
+    function isGroupSendAllowed(convId, msg) {
+      let conv = get(/databases/$(database)/documents/conversations/$(convId)).data;
+      return !('groupId' in conv) || conv.groupId == null || conv.groupId == '' ||
+             !exists(/databases/$(database)/documents/groups/$(conv.groupId)) ||
+             (
+               (
+                 effectiveGroupSharingMode(get(/databases/$(database)/documents/groups/$(conv.groupId)).data) == 'ALL_MEMBERS' ||
+                 (effectiveGroupSharingMode(get(/databases/$(database)/documents/groups/$(conv.groupId)).data) == 'OWNER_AND_ADMINS' &&
+                  isSenderAdminOfGroup(get(/databases/$(database)/documents/groups/$(conv.groupId)).data)) ||
+                 (effectiveGroupSharingMode(get(/databases/$(database)/documents/groups/$(conv.groupId)).data) == 'OWNER_ONLY' &&
+                  isSenderOwnerOfGroup(get(/databases/$(database)/documents/groups/$(conv.groupId)).data))
+               ) &&
+               (!('allowAttachments' in get(/databases/$(database)/documents/groups/$(conv.groupId)).data) ||
+                get(/databases/$(database)/documents/groups/$(conv.groupId)).data.allowAttachments != false ||
+                isSenderAdminOfGroup(get(/databases/$(database)/documents/groups/$(conv.groupId)).data) ||
+                !(msg.messageType in ['IMAGE_ATTACHMENT', 'DOC_ATTACHMENT', 'VOICE_NOTE']))
+             );
+    }
+
+    function isGroupEditAllowed(convId) {
+      let conv = get(/databases/$(database)/documents/conversations/$(convId)).data;
+      return !('groupId' in conv) || conv.groupId == null || conv.groupId == '' ||
+             !exists(/databases/$(database)/documents/groups/$(conv.groupId)) ||
+             effectiveGroupSharingMode(get(/databases/$(database)/documents/groups/$(conv.groupId)).data) == 'ALL_MEMBERS' ||
+             (effectiveGroupSharingMode(get(/databases/$(database)/documents/groups/$(conv.groupId)).data) == 'OWNER_AND_ADMINS' &&
+              isSenderAdminOfGroup(get(/databases/$(database)/documents/groups/$(conv.groupId)).data)) ||
+             (effectiveGroupSharingMode(get(/databases/$(database)/documents/groups/$(conv.groupId)).data) == 'OWNER_ONLY' &&
+              isSenderOwnerOfGroup(get(/databases/$(database)/documents/groups/$(conv.groupId)).data));
+    }
+
+    match /conversations/{convId}/messages/{messageId} {
+      allow get: if isValidId(convId) && isValidId(messageId) && isSignedIn() &&
+                    request.auth.uid in existing().participantUids;
+      allow list: if isValidId(convId) && isSignedIn() &&
+                    request.auth.uid in resource.data.participantUids;
+
+      // Students CANNOT send PAPER_CARD attachments, and non-admins CANNOT send in Admins-Only groups — enforced in rules!
+      allow create: if isValidId(convId) && isValidId(messageId) && isSignedIn() &&
+                       !isSuspended() &&
+                       isValidMessage(incoming(), convId) &&
+                       incoming().senderId == request.auth.uid &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().participantUids == get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids &&
+                       (incoming().messageType != 'PAPER_CARD' || isFaculty()) &&
+                       isGroupSendAllowed(convId, incoming());
+
+      allow update: if isValidId(convId) && isValidId(messageId) && isSignedIn() &&
+                       !isSuspended() &&
+                       isValidMessage(incoming(), convId) &&
+                       request.auth.uid in existing().participantUids &&
+                       incoming().senderId == existing().senderId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().senderId == request.auth.uid &&
+                          isGroupEditAllowed(convId) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['ciphertext', 'iv', 'wrappedKeys', 'edited', 'deleted', 'updatedAt'])) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'deliveryStatus', 'readByUids', 'updatedAt']) ||
+                         ('mediaId' in existing() &&
+                          existing().mediaId is string &&
+                          existing().mediaId != '' &&
+                          (isConversationGroupAdmin(convId) || existing().senderId == request.auth.uid) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['allowDownload', 'deleted', 'ciphertext', 'updatedAt']))
+                       );
+    }
+
+    function isConversationGroupAdmin(convId) {
+      let conv = get(/databases/$(database)/documents/conversations/$(convId)).data;
+      return 'groupId' in conv && conv.groupId is string && conv.groupId != '' &&
+             exists(/databases/$(database)/documents/groups/$(conv.groupId)) &&
+             isSenderAdminOfGroup(get(/databases/$(database)/documents/groups/$(conv.groupId)).data);
+    }
+
+    function isAllowedChatMediaExtension(ext) {
+      return ext in [
+        'jpg','jpeg','png','webp','gif',
+        'pdf','doc','docx','xls','xlsx','ppt','pptx','txt','csv','json',
+        'zip','rar','7z',
+        'mp3','m4a','aac','wav','ogg','opus',
+        'mp4','webm','mov'
+      ];
+    }
+
+    function isValidChatMedia(data, convId) {
+      return data.conversationId == convId &&
+             data.uploaderId is string && data.uploaderId.size() >= 1 && data.uploaderId.size() <= 128 &&
+             data.uploaderName is string && data.uploaderName.size() >= 1 && data.uploaderName.size() <= 80 &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 500 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+             data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120 &&
+             data.fileExtension is string && isAllowedChatMediaExtension(data.fileExtension) &&
+             data.fileCategory is string && data.fileCategory.size() >= 1 && data.fileCategory.size() <= 40 &&
+             data.fileSizeBytes is int && data.fileSizeBytes > 0 && data.fileSizeBytes <= 4194304 &&
+             data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 10 &&
+             (!('audioDurationMs' in data) || (data.audioDurationMs is int && data.audioDurationMs >= 0 && data.audioDurationMs <= 1800000)) &&
+             data.allowDownload is bool &&
+             data.forwardingRestricted == true &&
+             data.deleted is bool &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    // Authenticated private group/direct media metadata (NO public URLs)
+    match /conversations/{convId}/media/{mediaId} {
+      allow get: if isValidId(convId) && isValidId(mediaId) && isSignedIn() && !isSuspended() &&
+                    request.auth.uid in existing().participantUids;
+      allow list: if isValidId(convId) && isSignedIn() && !isSuspended() &&
+                     request.auth.uid in resource.data.participantUids;
+
+      allow create: if isValidId(convId) && isValidId(mediaId) && isSignedIn() && !isSuspended() &&
+                       isValidChatMedia(incoming(), convId) &&
+                       incoming().uploaderId == request.auth.uid &&
+                       incoming().deleted == false &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().participantUids == get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids &&
+                       isGroupSendAllowed(convId, {'messageType': incoming().fileCategory == 'VOICE_NOTE' ? 'VOICE_NOTE' : 'DOC_ATTACHMENT'});
+
+      allow update: if isValidId(convId) && isValidId(mediaId) && isSignedIn() && !isSuspended() &&
+                       request.auth.uid in existing().participantUids &&
+                       (existing().uploaderId == request.auth.uid || isConversationGroupAdmin(convId)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['allowDownload', 'deleted', 'updatedAt']) &&
+                       incoming().forwardingRestricted == true &&
+                       incoming().uploaderId == existing().uploaderId;
+
+      allow delete: if isValidId(convId) && isValidId(mediaId) && isSignedIn() && !isSuspended() &&
+                       (existing().uploaderId == request.auth.uid || isConversationGroupAdmin(convId));
+
+      match /chunks/{chunkIndex} {
+        allow get, list: if isValidId(convId) && isValidId(mediaId) && isSignedIn() && !isSuspended() &&
+                              request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids;
+
+        allow create: if isValidId(convId) && isValidId(mediaId) && isSignedIn() && !isSuspended() &&
+                         request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids &&
+                         incoming().uploaderId == request.auth.uid &&
+                         incoming().index is int && incoming().index >= 0 && incoming().index < 10 &&
+                         incoming().data is string && incoming().data.size() >= 1 && incoming().data.size() <= 620000 &&
+                         isGroupSendAllowed(convId, {'messageType': 'DOC_ATTACHMENT'});
+
+        allow delete: if isValidId(convId) && isValidId(mediaId) && isSignedIn() && !isSuspended() &&
+                         (existing().uploaderId == request.auth.uid || isConversationGroupAdmin(convId));
+      }
+    }
+
+    // Immutable file & voice access audit trail
+    match /conversations/{convId}/media_audit/{auditId} {
+      allow get, list: if isValidId(convId) && isSignedIn() && !isSuspended() &&
+                            request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids;
+
+      allow create: if isValidId(convId) && isValidId(auditId) && isSignedIn() && !isSuspended() &&
+                       request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids &&
+                       incoming().conversationId == convId &&
+                       incoming().actorUid == request.auth.uid &&
+                       incoming().action in ['UPLOADED', 'VIEWED', 'DOWNLOADED', 'POLICY_UPDATED', 'DELETED'] &&
+                       incoming().mediaId is string && incoming().mediaId.size() >= 1 && incoming().mediaId.size() <= 128 &&
+                       validTimestamp(incoming().createdAt);
+
+      allow update, delete: if false;
+    }
+
+    match /papers/{paperId} {
+      // Super Admin CANNOT upload or publish question papers (only Faculty!)
+      allow get: if isValidId(paperId) && isSignedIn() && !isSuspended() && (
+        isSuperAdmin() ||
+        (isFaculty() && existing().facultyId == request.auth.uid) ||
+        (
+          request.auth.uid in existing().authorizedUids &&
+          !isEmergencyLocked() &&
+          existing().status == 'ACTIVE' &&
+          existing().expiresAt > request.time &&
+          (existing().confidentialityLevel != 'ELITE_RESTRICTED' || isEliteStudent())
+        )
+      );
+
+      allow list: if isSignedIn() && (
+        isBootstrappedAdmin() ||
+        resource.data.facultyId == request.auth.uid ||
+        request.auth.uid in resource.data.authorizedUids
+      );
+
+      allow create: if isValidId(paperId) && isSignedIn() &&
+                       isFaculty() &&
+                       !isEmergencyLocked() &&
+                       isValidPaper(incoming()) &&
+                       incoming().facultyId == request.auth.uid &&
+                       request.auth.uid in incoming().authorizedUids;
+
+      allow update: if isValidId(paperId) && isSignedIn() &&
+                       isValidPaper(incoming()) &&
+                       incoming().facultyId == existing().facultyId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isFaculty() && existing().facultyId == request.auth.uid) ||
+                         (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) && incoming().status == 'REVOKED')
+                       );
+    }
+
+    match /paper_contents/{paperId} {
+      // Never list raw document payloads; strictly gated single-document get
+      allow list: if false;
+
+      allow get: if isValidId(paperId) && isSignedIn() &&
+                    !isSuspended() &&
+                    !isEmergencyLocked() &&
+                    (
+                      (isFaculty() && existing().facultyId == request.auth.uid) ||
+                      (
+                        request.auth.uid in existing().authorizedUids &&
+                        get(/databases/$(database)/documents/papers/$(paperId)).data.status == 'ACTIVE' &&
+                        get(/databases/$(database)/documents/papers/$(paperId)).data.expiresAt > request.time &&
+                        (!exists(/databases/$(database)/documents/recipient_tracking/$(paperId + '_' + request.auth.uid)) ||
+                         get(/databases/$(database)/documents/recipient_tracking/$(paperId + '_' + request.auth.uid)).data.accessRevoked != true) &&
+                        (existing().confidentialityLevel != 'ELITE_RESTRICTED' || isEliteStudent())
+                      )
+                    );
+
+      // Only Faculty can upload or update confidential paper contents (Super Admin & Students denied!)
+      allow create: if isValidId(paperId) && isSignedIn() &&
+                       isFaculty() &&
+                       !isEmergencyLocked() &&
+                       isValidPaperContent(incoming(), paperId) &&
+                       incoming().facultyId == request.auth.uid;
+
+      allow update: if isValidId(paperId) && isSignedIn() &&
+                       isFaculty() &&
+                       existing().facultyId == request.auth.uid &&
+                       isValidPaperContent(incoming(), paperId) &&
+                       incoming().facultyId == existing().facultyId &&
+                       incoming().createdAt == existing().createdAt;
+    }
+
+    match /viewing_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isSignedIn() &&
+                    (existing().userId == request.auth.uid || isFaculty() || isSuperAdmin());
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isValidId(sessionId) && isSignedIn() &&
+                       !isSuspended() &&
+                       !isEmergencyLocked() &&
+                       isValidViewingSession(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       (
+                         isFaculty() ||
+                         (
+                           request.auth.uid in get(/databases/$(database)/documents/papers/$(incoming().paperId)).data.authorizedUids &&
+                           get(/databases/$(database)/documents/papers/$(incoming().paperId)).data.status == 'ACTIVE' &&
+                           get(/databases/$(database)/documents/papers/$(incoming().paperId)).data.expiresAt > request.time &&
+                           (!exists(/databases/$(database)/documents/recipient_tracking/$(incoming().paperId + '_' + request.auth.uid)) ||
+                            get(/databases/$(database)/documents/recipient_tracking/$(incoming().paperId + '_' + request.auth.uid)).data.accessRevoked != true) &&
+                           (get(/databases/$(database)/documents/papers/$(incoming().paperId)).data.confidentialityLevel != 'ELITE_RESTRICTED' || isEliteStudent())
+                         )
+                       );
+
+      allow update: if isValidId(sessionId) && isSignedIn() &&
+                       isValidViewingSession(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isSuperAdmin() ||
+                         isFaculty() ||
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                          incoming().status == 'EXPIRED')
+                       );
+    }
+
+    match /paper_access/{accessId} {
+      allow get: if isValidId(accessId) && isSignedIn() &&
+                    (existing().userId == request.auth.uid || existing().facultyId == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || resource.data.userId == request.auth.uid || resource.data.facultyId == request.auth.uid);
+      allow create: if isValidId(accessId) && isSignedIn() &&
+                       isValidPaperAccessLog(incoming()) &&
+                       (incoming().userId == request.auth.uid || (isFaculty() && incoming().facultyId == request.auth.uid));
+    }
+
+    match /recipient_tracking/{trackingId} {
+      allow get: if isValidId(trackingId) && isSignedIn() &&
+                    (existing().studentId == request.auth.uid || existing().facultyId == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() &&
+                    (isBootstrappedAdmin() || resource.data.facultyId == request.auth.uid || resource.data.studentId == request.auth.uid);
+      allow create: if isValidId(trackingId) && isSignedIn() &&
+                       isFaculty() &&
+                       !isEmergencyLocked() &&
+                       incoming().facultyId == request.auth.uid &&
+                       isValidRecipientTracking(incoming());
+      allow update: if isValidId(trackingId) && isSignedIn() &&
+                       isValidRecipientTracking(incoming()) &&
+                       incoming().paperId == existing().paperId &&
+                       incoming().facultyId == existing().facultyId &&
+                       incoming().studentId == existing().studentId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isSuperAdmin() ||
+                         (isFaculty() && existing().facultyId == request.auth.uid) ||
+                         (
+                           !isSuspended() &&
+                           existing().studentId == request.auth.uid &&
+                           !existing().accessRevoked &&
+                           incoming().accessRevoked == existing().accessRevoked &&
+                           incoming().sentStatus == existing().sentStatus &&
+                           incoming().deliveryStatus == existing().deliveryStatus &&
+                           incoming().totalViewCount >= existing().totalViewCount &&
+                           incoming().totalViewingDurationSeconds >= existing().totalViewingDurationSeconds &&
+                           incoming().screenshotDetectedCount >= existing().screenshotDetectedCount &&
+                           incoming().blockedShareAttempts >= existing().blockedShareAttempts &&
+                           incoming().blockedDownloadAttempts >= existing().blockedDownloadAttempts &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'readStatus', 'firstViewedAt', 'lastViewedAt',
+                             'totalViewCount', 'totalViewingDurationSeconds',
+                             'screenshotDetectedCount', 'screenshotBlockedObservableCount',
+                             'captureProtectionState', 'blockedShareAttempts',
+                             'blockedDownloadAttempts', 'sessionExpiresAt',
+                             'lastSessionId', 'lastDeviceInfo', 'updatedAt'
+                           ])
+                         )
+                       );
+    }
+
+    match /security_events/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn() &&
+                    (isSuperAdmin() || isFaculty() || existing().studentId == request.auth.uid);
+      allow list: if isSignedIn() &&
+                    (isBootstrappedAdmin() || resource.data.responsibleFacultyId == request.auth.uid || resource.data.studentId == request.auth.uid);
+      allow create: if isValidId(eventId) && isSignedIn() &&
+                       isValidSecurityEvent(incoming()) &&
+                       (incoming().studentId == request.auth.uid || isFaculty() || isSuperAdmin());
+    }
+
+    match /investigations/{investigationId} {
+      allow get: if isValidId(investigationId) && isSignedIn() && (isFaculty() || isSuperAdmin());
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || resource.data.facultyId == request.auth.uid);
+      allow create: if isValidId(investigationId) && isSignedIn() &&
+                       isValidInvestigation(incoming()) &&
+                       (isFaculty() || isSuperAdmin() || incoming().studentId == request.auth.uid);
+      allow update: if isValidId(investigationId) && isSignedIn() &&
+                       isValidInvestigation(incoming()) &&
+                       (isFaculty() || isSuperAdmin()) &&
+                       incoming().createdAt == existing().createdAt;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() &&
+                    (existing().recipientUid == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() &&
+                    (resource.data.recipientUid == request.auth.uid || isBootstrappedAdmin() || isSuperAdmin());
+      allow create: if isValidId(notificationId) && isSignedIn() && isValidNotification(incoming());
+      allow update: if isValidId(notificationId) && isSignedIn() &&
+                       isValidNotification(incoming()) &&
+                       existing().recipientUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && (isSuperAdmin() || isFaculty() || existing().actorUid == request.auth.uid);
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || isSuperAdmin() || resource.data.actorUid == request.auth.uid);
+      allow create: if isValidId(logId) && isSignedIn() && isValidAuditLog(incoming()) && incoming().actorUid == request.auth.uid;
+    }
+
+    match /user_devices/{deviceId} {
+      allow get: if isValidId(deviceId) && isSignedIn() && (existing().userId == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isValidId(deviceId) && isSignedIn() && incoming().userId == request.auth.uid;
+      allow update: if isValidId(deviceId) && isSignedIn() && (existing().userId == request.auth.uid || isSuperAdmin());
+    }
+
+    match /user_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isSignedIn() && (existing().userId == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isValidId(sessionId) && isSignedIn() && incoming().userId == request.auth.uid;
+      allow update: if isValidId(sessionId) && isSignedIn() && (existing().userId == request.auth.uid || isSuperAdmin());
+    }
+
+    match /system_settings/{settingId} {
+      allow get: if isValidId(settingId) && isSignedIn();
+      allow list: if false;
+      allow create, update: if settingId == 'global' && isSuperAdmin() && isValidSystemSettings(incoming());
+    }
+
+    match /paper_recipient_tracking/{trackingId} {
+      allow get: if isValidId(trackingId) && isSignedIn() &&
+                    (existing().recipient_id == request.auth.uid || existing().sender_id == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() &&
+                    (isBootstrappedAdmin() || resource.data.sender_id == request.auth.uid || resource.data.recipient_id == request.auth.uid);
+      allow create: if isValidId(trackingId) && isSignedIn() &&
+                       isFaculty() &&
+                       !isEmergencyLocked() &&
+                       incoming().sender_id == request.auth.uid &&
+                       isValidPaperRecipientTracking(incoming());
+      allow update: if isValidId(trackingId) && isSignedIn() &&
+                       isValidPaperRecipientTracking(incoming()) &&
+                       incoming().paper_id == existing().paper_id &&
+                       incoming().recipient_id == existing().recipient_id &&
+                       incoming().sender_id == existing().sender_id &&
+                       incoming().sent_at == existing().sent_at &&
+                       (
+                         isSuperAdmin() ||
+                         (isFaculty() && existing().sender_id == request.auth.uid) ||
+                         (
+                           !isSuspended() &&
+                           existing().recipient_id == request.auth.uid &&
+                           existing().access_status != 'REVOKED' &&
+                           incoming().access_status in ['SEEN', 'EXPIRED'] &&
+                           incoming().view_count >= existing().view_count &&
+                           incoming().total_view_duration >= existing().total_view_duration &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'first_viewed_at', 'last_viewed_at', 'view_count',
+                             'total_view_duration', 'access_status', 'updated_at'
+                           ])
+                         )
+                       );
+    }
+
+    match /document_security_events/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn() &&
+                    (isSuperAdmin() || existing().faculty_id == request.auth.uid || existing().student_id == request.auth.uid);
+      allow list: if isSignedIn() &&
+                    (isBootstrappedAdmin() || resource.data.faculty_id == request.auth.uid || resource.data.student_id == request.auth.uid);
+      allow create: if isValidId(eventId) && isSignedIn() &&
+                       isValidDocumentSecurityEvent(incoming()) &&
+                       (incoming().student_id == request.auth.uid || isFaculty() || isSuperAdmin());
+    }
+
+    match /document_viewing_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isSignedIn() &&
+                    (existing().student_id == request.auth.uid || existing().faculty_id == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() &&
+                    (isBootstrappedAdmin() || resource.data.student_id == request.auth.uid || resource.data.faculty_id == request.auth.uid);
+      allow create: if isValidId(sessionId) && isSignedIn() &&
+                       !isSuspended() &&
+                       !isEmergencyLocked() &&
+                       isValidDocumentViewingSession(incoming()) &&
+                       incoming().student_id == request.auth.uid &&
+                       incoming().session_status == 'ACTIVE' &&
+                       (!exists(/databases/$(database)/documents/recipient_tracking/$(incoming().paper_id + '_' + request.auth.uid)) ||
+                        get(/databases/$(database)/documents/recipient_tracking/$(incoming().paper_id + '_' + request.auth.uid)).data.accessRevoked != true);
+      allow update: if isValidId(sessionId) && isSignedIn() &&
+                       isValidDocumentViewingSession(incoming()) &&
+                       incoming().paper_id == existing().paper_id &&
+                       incoming().student_id == existing().student_id &&
+                       incoming().faculty_id == existing().faculty_id &&
+                       incoming().session_started_at == existing().session_started_at &&
+                       (
+                         isSuperAdmin() ||
+                         (isFaculty() && existing().faculty_id == request.auth.uid) ||
+                         (
+                           existing().student_id == request.auth.uid &&
+                           incoming().session_status in ['EXPIRED', 'CLOSED'] &&
+                           incoming().duration >= existing().duration &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['session_ended_at', 'duration', 'session_status'])
+                         )
+                       );
+    }
+
+    match /faculty_security_notifications/{notifId} {
+      allow get: if isValidId(notifId) && isSignedIn() &&
+                    (existing().faculty_id == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() &&
+                    (isBootstrappedAdmin() || resource.data.faculty_id == request.auth.uid);
+      allow create: if isValidId(notifId) && isSignedIn() &&
+                       isValidFacultySecurityNotification(incoming());
+      allow update: if isValidId(notifId) && isSignedIn() &&
+                       (isSuperAdmin() || existing().faculty_id == request.auth.uid) &&
+                       isValidFacultySecurityNotification(incoming()) &&
+                       incoming().faculty_id == existing().faculty_id &&
+                       incoming().student_id == existing().student_id &&
+                       incoming().paper_id == existing().paper_id &&
+                       incoming().event_id == existing().event_id &&
+                       incoming().created_at == existing().created_at &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['read_status', 'investigation_status']);
+    }
+
+    // --- CONTACT INVITATIONS, REDEMPTION PROOFS, MEMBERSHIP REQUESTS & RATE LIMITS ---
+
+    function isValidHttpsOrEmpty(val) {
+      return val is string && val.size() <= 500 &&
+             (val == '' || val.matches('^https://[^\\s]+$'));
+    }
+
+    function isValidAppRelease(data) {
+      return data.appName is string && data.appName.size() >= 2 && data.appName.size() <= 60 &&
+             data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 40 &&
+             data.versionCode is int && data.versionCode >= 1 &&
+             isValidHttpsOrEmpty(data.apkDownloadUrl) &&
+             (!('fileSizeLabel' in data) || (data.fileSizeLabel is string && data.fileSizeLabel.size() <= 40)) &&
+             (!('fileSizeBytes' in data) || (data.fileSizeBytes is int && data.fileSizeBytes >= 0)) &&
+             (!('releaseNotes' in data) || (data.releaseNotes is string && data.releaseNotes.size() <= 1000)) &&
+             (!('sha256Checksum' in data) || (data.sha256Checksum is string && data.sha256Checksum.size() <= 128)) &&
+             (!('iosDistributionUrl' in data) || isValidHttpsOrEmpty(data.iosDistributionUrl)) &&
+             (!('iosVersionName' in data) || (data.iosVersionName is string && data.iosVersionName.size() <= 40)) &&
+             (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128)) &&
+             (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 80)) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    match /app_releases/{releaseId} {
+      // Only the public `latest` release metadata doc is readable for the download landing page.
+      allow get: if releaseId == 'latest';
+      allow list: if false;
+      allow create, update: if releaseId == 'latest' && isOwnerAccount() && isValidAppRelease(incoming());
+      allow delete: if releaseId == 'latest' && isOwnerAccount();
+    }
+
+    function inviteMaxUses(inv) {
+      return ('maxUses' in inv && inv.maxUses is int && inv.maxUses >= 1) ? inv.maxUses : 1;
+    }
+
+    function inviteUseCount(inv) {
+      return ('useCount' in inv && inv.useCount is int && inv.useCount >= 0) ? inv.useCount : 0;
+    }
+
+    function isInvitePhoneRestricted(inv) {
+      return !('phoneRestricted' in inv) || inv.phoneRestricted == true;
+    }
+
+    function isValidGroupInvitation(data, tokenHash) {
+      return tokenHash.size() == 64 &&
+             tokenHash.matches('^[a-f0-9]+$') &&
+             data.tokenHash == tokenHash &&
+             data.tokenHash is string && data.tokenHash.size() == 64 &&
+             data.tokenPrefix is string && data.tokenPrefix.size() >= 4 && data.tokenPrefix.size() <= 12 &&
+             data.groupId is string && data.groupId.size() >= 1 && data.groupId.size() <= 128 &&
+             data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 100 &&
+             data.invitedPhoneHash is string && data.invitedPhoneHash.size() == 64 &&
+             data.invitedPhoneMasked is string && data.invitedPhoneMasked.size() <= 40 &&
+             data.invitedContactName is string && data.invitedContactName.size() <= 80 &&
+             data.invitedByUid is string && data.invitedByUid.size() >= 1 && data.invitedByUid.size() <= 128 &&
+             data.invitedByName is string && data.invitedByName.size() <= 80 &&
+             data.status in ['PENDING', 'ACCEPTED', 'REVOKED', 'EXPIRED'] &&
+             (!('maxUses' in data) || (data.maxUses is int && data.maxUses >= 1 && data.maxUses <= 500)) &&
+             (!('useCount' in data) || (data.useCount is int && data.useCount >= 0 && data.useCount <= 500)) &&
+             (!('phoneRestricted' in data) || data.phoneRestricted is bool) &&
+             data.expiresAt is timestamp &&
+             (!('redeemedByUid' in data) || data.redeemedByUid == null || (data.redeemedByUid is string && data.redeemedByUid.size() <= 128)) &&
+             (!('redeemedAt' in data) || data.redeemedAt == null || validTimestamp(data.redeemedAt)) &&
+             (!('revokedByUid' in data) || data.revokedByUid == null || (data.revokedByUid is string && data.revokedByUid.size() <= 128)) &&
+             (!('revokedAt' in data) || data.revokedAt == null || validTimestamp(data.revokedAt)) &&
+             validTimestamp(data.createdAt) &&
+             validTimestamp(data.updatedAt);
+    }
+
+    function verifiedPhoneMatchesInvite(inv) {
+      return 'phone_number' in request.auth.token &&
+             request.auth.token.phone_number is string &&
+             hashing.sha256(('eliteguard_phone:' + request.auth.token.phone_number).toUtf8()).toHexString().lower() == inv.invitedPhoneHash;
+    }
+
+    function hasVerifiedPhoneNumber() {
+      return 'phone_number' in request.auth.token &&
+             request.auth.token.phone_number is string &&
+             request.auth.token.phone_number.size() >= 8;
+    }
+
+    match /group_invitations/{tokenHash} {
+      // Single-doc get allowed by unguessable 256-bit SHA-256 token hash only; listing restricted to creator, group admin, or primary Owner
+      allow get: if isSignedIn() && tokenHash.size() == 64 && tokenHash.matches('^[a-f0-9]+$');
+      allow list: if isSignedIn() && (isOwnerAccount() || resource.data.invitedByUid == request.auth.uid || isAdminOfGroupId(resource.data.groupId));
+
+      allow create: if isSignedIn() &&
+                       !isSuspended() &&
+                       isValidGroupInvitation(incoming(), tokenHash) &&
+                       incoming().invitedByUid == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       inviteUseCount(incoming()) == 0 &&
+                       incoming().expiresAt > request.time &&
+                       isAdminOfGroupId(incoming().groupId);
+
+      allow update: if isSignedIn() &&
+                       !isSuspended() &&
+                       isValidGroupInvitation(incoming(), tokenHash) &&
+                       incoming().tokenHash == existing().tokenHash &&
+                       incoming().groupId == existing().groupId &&
+                       incoming().invitedPhoneHash == existing().invitedPhoneHash &&
+                       incoming().invitedByUid == existing().invitedByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       inviteMaxUses(incoming()) == inviteMaxUses(existing()) &&
+                       (
+                         // Admin or primary Owner revoking pending invite
+                         ((isAdminOfGroupId(existing().groupId) || isOwnerAccount()) &&
+                          existing().status == 'PENDING' &&
+                          incoming().status == 'REVOKED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revokedByUid', 'revokedAt', 'updatedAt'])) ||
+                         // Single-use or multi-use redemption by a verified phone holder (prevents duplicate usage per user)
+                         (existing().status == 'PENDING' &&
+                          existing().expiresAt > request.time &&
+                          inviteUseCount(existing()) < inviteMaxUses(existing()) &&
+                          !exists(/databases/$(database)/documents/invitation_usages/$(tokenHash + '_' + request.auth.uid)) &&
+                          incoming().redeemedByUid == request.auth.uid &&
+                          (isInvitePhoneRestricted(existing()) ? verifiedPhoneMatchesInvite(existing()) : hasVerifiedPhoneNumber()) &&
+                          (
+                            // Legacy single-use update (without useCount increment)
+                            (!('useCount' in existing()) &&
+                             inviteMaxUses(existing()) == 1 &&
+                             incoming().status == 'ACCEPTED' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'redeemedByUid', 'redeemedAt', 'updatedAt'])) ||
+                            // Tracked single-use or multi-use update (increments useCount by exactly 1)
+                            ('useCount' in existing() &&
+                             incoming().useCount == inviteUseCount(existing()) + 1 &&
+                             (
+                               (incoming().useCount >= inviteMaxUses(existing()) && incoming().status == 'ACCEPTED') ||
+                               (incoming().useCount < inviteMaxUses(existing()) && incoming().status == 'PENDING')
+                             ) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'useCount', 'redeemedByUid', 'redeemedAt', 'updatedAt']))
+                          ))
+                       );
+
+      allow delete: if isAdminOfGroupId(existing().groupId) || isOwnerAccount();
+    }
+
+    // Immutable per-user redemption audit record (prevents duplicate use of multi-use invites)
+    match /invitation_usages/{usageId} {
+      allow get: if isValidId(usageId) && isSignedIn() &&
+                    (existing().userId == request.auth.uid || isAdminOfGroupId(existing().groupId) || isOwnerAccount());
+      allow list: if isSignedIn() &&
+                     (isOwnerAccount() || resource.data.userId == request.auth.uid || isAdminOfGroupId(resource.data.groupId));
+      allow create: if isValidId(usageId) && isSignedIn() &&
+                       !isSuspended() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().tokenHash is string && incoming().tokenHash.size() == 64 &&
+                       incoming().groupId is string && incoming().groupId.size() >= 1 &&
+                       incoming().groupName is string && incoming().groupName.size() <= 100 &&
+                       incoming().userName is string && incoming().userName.size() <= 80 &&
+                       incoming().phoneMasked is string && incoming().phoneMasked.size() <= 40 &&
+                       usageId == incoming().tokenHash + '_' + request.auth.uid &&
+                       validTimestamp(incoming().usedAt) &&
+                       exists(/databases/$(database)/documents/group_invitations/$(incoming().tokenHash)) &&
+                       get(/databases/$(database)/documents/group_invitations/$(incoming().tokenHash)).data.groupId == incoming().groupId &&
+                       get(/databases/$(database)/documents/group_invitations/$(incoming().tokenHash)).data.redeemedByUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Proof written immediately after redeeming a valid single-use or multi-use group_invitations doc
+    match /group_invites_redeemed/{proofId} {
+      allow get: if isValidId(proofId) && isSignedIn() && (isSuperAdmin() || existing().userId == request.auth.uid);
+      allow list: if false;
+      allow create: if isValidId(proofId) && isSignedIn() &&
+                       !isSuspended() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().groupId is string &&
+                       incoming().tokenHash is string && incoming().tokenHash.size() == 64 &&
+                       proofId == incoming().groupId + '_' + request.auth.uid &&
+                       exists(/databases/$(database)/documents/group_invitations/$(incoming().tokenHash)) &&
+                       get(/databases/$(database)/documents/group_invitations/$(incoming().tokenHash)).data.groupId == incoming().groupId &&
+                       (
+                         (get(/databases/$(database)/documents/group_invitations/$(incoming().tokenHash)).data.status == 'ACCEPTED' &&
+                          get(/databases/$(database)/documents/group_invitations/$(incoming().tokenHash)).data.redeemedByUid == request.auth.uid) ||
+                         exists(/databases/$(database)/documents/invitation_usages/$(incoming().tokenHash + '_' + request.auth.uid))
+                       );
+    }
+
+    match /membership_requests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() &&
+                    (isAdminOfGroupId(existing().groupId) || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.userId == request.auth.uid || isAdminOfGroupId(resource.data.groupId));
+      allow create: if isValidId(requestId) && isSignedIn() &&
+                       !isSuspended() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().groupId is string &&
+                       (
+                         incoming().status == 'PENDING' ||
+                         (
+                           incoming().status == 'APPROVED' &&
+                           (isAdminOfGroupId(incoming().groupId) ||
+                            exists(/databases/$(database)/documents/group_invites_redeemed/$(incoming().groupId + '_' + request.auth.uid)))
+                         )
+                       );
+      allow update: if isValidId(requestId) && isSignedIn() &&
+                       isAdminOfGroupId(existing().groupId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().groupId == existing().groupId &&
+                       incoming().status in ['APPROVED', 'REJECTED'];
+    }
+
+    match /invite_rate_limits/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create, update: if isValidId(userId) && isOwner(userId) &&
+                               incoming().userId == request.auth.uid &&
+                               validTimestamp(incoming().lastInviteAt) &&
+                               validTimestamp(incoming().updatedAt);
+    }
+  }
+}

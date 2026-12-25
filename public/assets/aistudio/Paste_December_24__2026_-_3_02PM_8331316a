@@ -1,0 +1,1086 @@
+# ULTIMATE MASTER PROMPT
+# PROJECT NAME: ELITE PAPERGUARD
+## ADVANCED SECURE MESSAGING + QUESTION PAPER PROTECTION + LEAK DETECTION PLATFORM
+
+Act as a world-class software architect, senior Android developer, React developer, Firebase engineer, cybersecurity specialist, database architect, UI/UX designer and application security tester.
+
+Your task is to DESIGN, DEVELOP, IMPLEMENT AND TEST a complete production-oriented application called:
+
+ELITE PAPERGUARD
+
+TAGLINE:
+"PRIVATE COMMUNICATION. PROTECTED KNOWLEDGE. ZERO UNAUTHORIZED ACCESS."
+
+IMPORTANT DEVELOPMENT ENVIRONMENT:
+I AM BUILDING THIS APPLICATION USING GOOGLE AI STUDIO BUILD MODE.
+
+Build a complete application with:
+1. Responsive Website.
+2. Android Mobile Application.
+3. Real-time Messaging.
+4. Secure Document Preview System.
+5. Advanced Question Paper Leak Prevention.
+6. Faculty Notification System.
+7. Super Admin Control Center.
+8. Student Management.
+9. Security Monitoring.
+10. Real Database and Backend.
+
+Do not create a simple demo, static landing page or UI-only prototype.
+
+The final application must have actual backend functionality, real authentication, database connectivity, role permissions, document protection and notification delivery.
+
+If the environment cannot generate a particular native Android feature, create the appropriate Android project or integration instructions without falsely claiming that it has been implemented.
+
+==================================================
+PART 1: CORE APPLICATION CONCEPT
+==================================================
+
+ELITE PAPERGUARD is a private college communication and confidential document protection platform.
+
+The communication experience should be similar in usability to modern messaging applications such as WhatsApp.
+
+However, the application must have stricter college-specific security controls for confidential academic documents.
+
+The main objective:
+
+Faculty upload question papers.
+
+Authorized Elite Students receive and preview assigned question papers.
+
+Students can communicate through private chats and groups.
+
+Confidential question papers must not have ordinary download, forwarding, exporting or external sharing options.
+
+Unauthorized document-sharing attempts must be blocked and reported to the responsible Faculty.
+
+All sensitive access events must be logged.
+
+==================================================
+PART 2: TECHNOLOGY ARCHITECTURE
+==================================================
+
+Use Google AI Studio Build Mode and compatible Google technologies.
+
+Preferred technologies:
+
+FRONTEND:
+- React.
+- TypeScript.
+- Responsive design.
+- Modern component architecture.
+
+ANDROID:
+- Native Android with Kotlin and Jetpack Compose where supported.
+- Otherwise provide a complete Android-compatible project or PWA installation path.
+
+BACKEND:
+- Firebase Authentication.
+- Cloud Firestore.
+- Firebase Cloud Storage with private access.
+- Firebase Cloud Functions or a secure server-side API.
+- Firebase Cloud Messaging.
+
+SECURITY:
+- Firestore Security Rules.
+- Storage Security Rules.
+- Firebase App Check.
+- Secure session management.
+- Server-side role validation.
+- Rate limiting.
+- Encryption.
+- Audit logging.
+
+Do not place Firebase Admin SDK credentials, private API keys or server secrets in frontend code.
+
+All confidential document operations must be verified by trusted backend services.
+
+==================================================
+PART 3: USER ROLES
+==================================================
+
+Create four different roles.
+
+1. SUPER ADMIN
+
+Super Admin can:
+- Manage all users.
+- Approve student registrations.
+- Create Faculty accounts.
+- Assign Elite and Academic groups.
+- Manage departments.
+- Manage years and sections.
+- Monitor security events.
+- View audit logs.
+- View incident reports.
+- Suspend accounts.
+- Revoke sessions.
+- Activate Emergency Lock.
+- Manage application settings.
+- View analytics.
+
+IMPORTANT:
+Super Admin cannot upload or publish question papers.
+
+2. FACULTY
+
+Faculty can:
+- Upload question papers.
+- Add paper descriptions.
+- Select departments.
+- Select subjects.
+- Select semesters.
+- Select examination types.
+- Assign authorized Elite groups.
+- Publish papers.
+- Revoke papers.
+- Manage paper expiry.
+- Communicate with students.
+- Create authorized academic groups.
+- View paper access history.
+- Receive security notifications.
+- Investigate security incidents.
+
+Only verified Faculty accounts can upload question papers.
+
+3. ELITE STUDENTS
+
+Elite Students can:
+- Use private messaging.
+- Join authorized groups.
+- Receive assigned papers.
+- Preview confidential question papers.
+- Send ordinary messages.
+- Receive notifications.
+- View their own account activity.
+- View their assigned subjects.
+- View their authorized papers.
+
+Restrictions:
+- No ordinary PDF download.
+- No print button.
+- No external share button.
+- No forwarding of restricted documents.
+- No unauthorized group attachments.
+- No public document links.
+- No unauthorized access to other students' documents.
+
+4. ACADEMIC STUDENTS
+
+Academic Students can:
+- Use their authorized messaging features.
+- Receive general announcements.
+- Access ordinary academic information.
+
+They must never access Elite-restricted question papers unless explicitly authorized by Faculty through the backend.
+
+==================================================
+PART 4: COMPLETE WHATSAPP-STYLE MESSAGING
+==================================================
+
+Build a premium real-time messaging interface.
+
+MAIN CHAT FEATURES:
+
+- One-to-one chat.
+- Group chat.
+- Faculty chat.
+- Student chat.
+- Text messages.
+- Emoji.
+- Voice messages.
+- Image attachments.
+- Video attachments where permitted.
+- Document attachments.
+- Reply to messages.
+- Message reactions.
+- Message editing.
+- Message deletion.
+- Message search.
+- Chat archive.
+- Chat pinning.
+- Chat muting.
+- Unread message count.
+- Typing indicators.
+- Online status.
+- Last seen settings.
+- Sent status.
+- Delivered status.
+- Read receipts.
+- User profile.
+- Group information.
+- Message timestamps.
+
+All chats must synchronize between Android and Web.
+
+Use real-time database listeners or a suitable secure messaging service.
+
+Do not implement fake chat functionality.
+
+MESSAGE SECURITY:
+
+- Authenticate every user.
+- Validate group membership.
+- Validate sender permissions.
+- Validate recipient permissions.
+- Protect message history.
+- Prevent unauthorized database reads.
+- Apply message rate limits.
+- Protect against spam.
+- Record security-related message events.
+
+Implement established end-to-end encryption for ordinary private messaging where feasible.
+
+Do not invent custom cryptographic algorithms.
+
+Keep ordinary private message content separate from restricted-document monitoring.
+
+Do not falsely claim server-side message inspection when end-to-end encryption prevents it.
+
+==================================================
+PART 5: ADVANCED GROUP MANAGEMENT
+==================================================
+
+Create the following groups:
+
+- Elite Students.
+- Faculty.
+- Department Groups.
+- Subject Groups.
+- Official Announcements.
+- Project Groups.
+
+GROUP FEATURES:
+
+- Group name.
+- Group profile picture.
+- Group description.
+- Group administrator.
+- Member list.
+- Member approval.
+- Add members.
+- Remove members.
+- Group permissions.
+- Group notifications.
+- Group activity.
+
+Only authorized users can join restricted groups.
+
+Students cannot independently upgrade their group privileges.
+
+==================================================
+PART 6: QUESTION PAPER UPLOAD SYSTEM
+==================================================
+
+Only Faculty can upload question papers.
+
+Create a premium upload interface.
+
+UPLOAD FIELDS:
+
+- Question Paper Title.
+- Subject Name.
+- Subject Code.
+- Department.
+- Academic Year.
+- Semester.
+- Examination Type.
+- Question Paper PDF.
+- Authorized Student Group.
+- Publication Date.
+- Expiration Date.
+- Confidentiality Level.
+
+CONFIDENTIALITY LEVELS:
+
+- Public.
+- Internal.
+- Confidential.
+- Elite Restricted.
+
+UPLOAD WORKFLOW:
+
+1. Verify Faculty identity.
+2. Verify upload permissions.
+3. Validate file type.
+4. Validate file size.
+5. Scan file for malware.
+6. Generate unique Paper ID.
+7. Store the document privately.
+8. Store metadata in the database.
+9. Apply document access policies.
+10. Publish the paper.
+11. Notify authorized recipients.
+
+Students must not be able to upload, replace or modify Faculty question papers.
+
+==================================================
+PART 7: PREVIEW-ONLY DOCUMENT SYSTEM
+==================================================
+
+THIS IS A CRITICAL FEATURE.
+
+Question papers must be viewable only through an authorized in-app preview interface.
+
+The application must NOT provide ordinary:
+
+- Download button.
+- Save as PDF option.
+- Forward document button.
+- External share button.
+- Print button.
+- Copy document link.
+- Public storage URL.
+
+Implement a secure document preview system.
+
+REQUIREMENTS:
+
+1. The PDF must remain in private storage.
+2. Never create permanent public document URLs.
+3. Verify permissions before every document request.
+4. Use short-lived viewing authorization.
+5. Use secure document streaming or a trusted rendering service.
+6. Apply personalized dynamic watermarks.
+7. Expire viewing sessions.
+8. Revoke access immediately when necessary.
+9. Block unauthorized document requests.
+10. Maintain document access logs.
+
+DYNAMIC WATERMARK:
+
+Display the following information:
+
+ELITE PAPERGUARD
+
+Student Name: [Student Name]
+
+Register Number: [Register Number]
+
+Department: [Department]
+
+Session ID: [Unique Session ID]
+
+Date and Time: [Current Date and Time]
+
+CONFIDENTIAL - AUTHORIZED ACCESS ONLY
+
+Watermarks must be visible during document preview.
+
+ANDROID PROTECTION:
+
+Implement Android FLAG_SECURE for protected document screens.
+
+WEB PROTECTION:
+
+- Hide normal download controls.
+- Hide normal print controls.
+- Restrict context-menu actions where appropriate.
+- Use visible dynamic watermarks.
+- Prevent ordinary public document access.
+- Do not expose storage URLs.
+
+IMPORTANT:
+
+Do not claim that screenshots, external cameras, browser inspection or all forms of copying can be completely prevented.
+
+The security objective is to significantly reduce unauthorized copying and make incidents traceable.
+
+==================================================
+PART 8: SECURE DOCUMENT SHARING
+==================================================
+
+Implement document-aware messaging.
+
+Users may send normal text messages.
+
+For restricted question paper attachments:
+
+1. Identify the original document using its unique Paper ID and trusted metadata.
+2. Verify the sender.
+3. Verify the recipient.
+4. Verify recipient group membership.
+5. Verify document classification.
+6. Verify Faculty sharing policy.
+7. Verify publication and expiry.
+8. Allow preview only for authorized recipients.
+9. Reject unauthorized transfers.
+10. Create a security event.
+
+IMPORTANT RULES:
+
+- Students cannot forward restricted papers.
+- Students cannot attach restricted papers to unauthorized groups.
+- Students cannot generate external document links.
+- Students cannot bypass permissions by renaming PDF files.
+- Students cannot bypass restrictions by changing file extensions.
+- Students cannot directly access private storage.
+- Students cannot modify paper permissions.
+
+If unauthorized sharing is attempted, BLOCK the document transfer.
+
+Do not unnecessarily block normal educational text messages.
+
+==================================================
+PART 9: REAL-TIME LEAK DETECTION ENGINE
+==================================================
+
+Create an advanced Question Paper Leak Prevention Engine.
+
+Detect in-app security events:
+
+- Unauthorized document attachment.
+- Restricted document forwarding attempt.
+- Unauthorized group sharing.
+- Direct document access attempts.
+- Repeated denied access.
+- Suspicious account activity.
+- Reuse of expired viewing sessions.
+- Attempts to access another student's papers.
+- Attempts to bypass backend permissions.
+
+For every detected incident:
+
+Record:
+
+- Student ID.
+- Student Name.
+- Register Number.
+- Paper ID.
+- Paper Title.
+- Sender ID.
+- Recipient ID.
+- Group ID.
+- Date.
+- Time.
+- Session ID.
+- Device information where appropriate.
+- Attempted action.
+- Result.
+- Reason for rejection.
+
+Automatically create a security incident.
+
+IMPORTANT:
+An unauthorized sharing attempt is not automatically proof of an external leak. The system must distinguish blocked attempts, suspicious activity and confirmed incidents.
+
+==================================================
+PART 10: AUTOMATIC FACULTY NOTIFICATIONS
+==================================================
+
+THIS FEATURE IS EXTREMELY IMPORTANT.
+
+Whenever a student attempts to share an ELITE RESTRICTED question paper with an unauthorized person or group, the system must immediately notify the responsible Faculty.
+
+Use Firebase Cloud Messaging and trusted backend notification triggers.
+
+NOTIFICATION DESIGN:
+
+TITLE:
+ELITE PAPERGUARD – SECURITY ALERT
+
+MESSAGE:
+An unauthorized question paper sharing attempt has been detected.
+
+STUDENT DETAILS:
+
+Student Name: [Name]
+
+Register Number: [Register Number]
+
+Department: [Department]
+
+YEAR: [Year]
+
+DOCUMENT DETAILS:
+
+Paper Title: [Paper Title]
+
+Paper ID: [Paper ID]
+
+RECIPIENT:
+
+Recipient Name: [Name]
+
+Recipient ID: [ID]
+
+SECURITY STATUS:
+
+Action: Unauthorized Sharing Attempt
+
+Result: BLOCKED
+
+Date: [Date]
+
+Time: [Time]
+
+Include the following actions:
+
+- View Incident.
+- View Student Profile.
+- View Paper History.
+- Review Security Event.
+- Mark as Investigated.
+
+Send the notification to:
+
+1. Responsible Faculty.
+2. Designated Super Admin.
+
+Never attach the actual confidential question paper to the security notification.
+
+Create persistent notification records so alerts are not lost if the Faculty is offline.
+
+==================================================
+PART 11: FACULTY INVESTIGATION CENTER
+==================================================
+
+Create a dedicated Faculty Investigation Dashboard.
+
+Features:
+
+- All security incidents.
+- Blocked sharing attempts.
+- Unauthorized access attempts.
+- Student details.
+- Paper details.
+- Recipient details.
+- Access history.
+- Login session history.
+- Incident timeline.
+- Investigation notes.
+- Investigation status.
+
+Investigation statuses:
+
+- New.
+- Under Review.
+- Investigating.
+- Resolved.
+- False Positive.
+- Escalated to Admin.
+
+Faculty must be able to record investigation notes.
+
+Maintain an audit trail of every investigation action.
+
+Only authorized Faculty and Super Admin can access sensitive investigation information.
+
+==================================================
+PART 12: SECURITY CONTROL CENTER
+==================================================
+
+Create a premium Super Admin Security Control Center.
+
+DASHBOARD STATISTICS:
+
+- Total Users.
+- Total Faculty.
+- Total Elite Students.
+- Total Academic Students.
+- Total Groups.
+- Total Question Papers.
+- Active Question Papers.
+- Expired Question Papers.
+- Total Document Views.
+- Blocked Sharing Attempts.
+- Unauthorized Access Attempts.
+- Suspicious Activities.
+- Active Sessions.
+
+Add analytics charts:
+
+- Daily Security Activity.
+- Weekly Access Trends.
+- Monthly User Activity.
+- Department-wise Activity.
+- Incident Severity Distribution.
+
+Include searchable tables and filters.
+
+==================================================
+PART 13: ADVANCED ACCOUNT SECURITY
+==================================================
+
+Implement:
+
+- Email verification.
+- Strong password requirements.
+- Secure password hashing.
+- Multi-factor authentication where supported.
+- Session expiration.
+- Device management.
+- Logout from all devices.
+- Login notifications.
+- Rate limiting.
+- Brute-force protection.
+- Account suspension.
+- Secure password reset.
+- Role verification.
+- Backend permission enforcement.
+
+Never trust frontend role values.
+
+Students must not be able to make themselves Faculty or Super Admin.
+
+==================================================
+PART 14: END-TO-END ENCRYPTION
+==================================================
+
+Implement established end-to-end encryption for ordinary private messages and supported group conversations.
+
+Requirements:
+
+- Secure cryptographic key generation.
+- Secure key storage.
+- Device-specific keys.
+- Forward secrecy where supported.
+- Secure key exchange.
+- Key rotation.
+- Encrypted transport.
+- Encrypted message storage where appropriate.
+
+IMPORTANT:
+
+End-to-end encrypted private messages must remain private from the server.
+
+Do not attempt to secretly decrypt private conversations to monitor users.
+
+Restricted question papers must use a separate server-authorized document preview and audit system.
+
+==================================================
+PART 15: NOTIFICATION CENTER
+==================================================
+
+Create a unified notification system.
+
+Notifications:
+
+- New message.
+- New group message.
+- New question paper.
+- Paper access granted.
+- Paper access revoked.
+- Paper expiring soon.
+- New announcement.
+- Login from a new device.
+- Suspicious login.
+- Unauthorized sharing attempt.
+- Security investigation update.
+- Emergency Lock activated.
+
+Implement notification preferences.
+
+Deliver push notifications through Firebase Cloud Messaging.
+
+Keep persistent notification history in the database.
+
+==================================================
+PART 16: EMERGENCY SECURITY LOCK
+==================================================
+
+Create an Emergency Lock button for Super Admin.
+
+When activated:
+
+- Block new restricted-paper viewing sessions.
+- Revoke active viewing authorizations.
+- Stop new paper delivery.
+- Preserve all audit logs.
+- Notify authorized Faculty.
+- Display an emergency maintenance screen.
+
+The backend must enforce Emergency Lock.
+
+When deactivated:
+
+- Revalidate all accounts.
+- Revalidate all paper permissions.
+- Revalidate session authorization.
+
+==================================================
+PART 17: COMPLETE DATABASE DESIGN
+==================================================
+
+Create proper Firestore collections or an appropriate relational data model.
+
+Required collections:
+
+users
+roles
+departments
+groups
+group_members
+conversations
+conversation_members
+messages
+message_receipts
+papers
+paper_access
+viewing_sessions
+audit_logs
+security_events
+investigations
+notifications
+user_devices
+user_sessions
+system_settings
+
+Each collection must have proper access policies.
+
+Implement:
+- Unique identifiers.
+- Data validation.
+- Indexes.
+- Relationship management.
+- Secure server-side writes.
+- Timestamp handling.
+- Data retention rules.
+
+Do not allow students to modify audit logs, paper metadata, roles or security incidents.
+
+==================================================
+PART 18: UI/UX DESIGN
+==================================================
+
+Create a PREMIUM PROFESSIONAL APPLICATION.
+
+Design direction:
+
+- WhatsApp-inspired messaging usability.
+- Modern cybersecurity visual identity.
+- Dark Navy.
+- White.
+- Silver.
+- Subtle blue accents.
+- Smooth transitions.
+- Professional icons.
+- Clean typography.
+- Responsive layouts.
+
+Do not directly copy WhatsApp branding, logo or proprietary interface assets.
+
+MAIN NAVIGATION:
+
+1. Chats.
+2. Groups.
+3. Papers.
+4. Notifications.
+5. Profile.
+
+SUPER ADMIN NAVIGATION:
+
+1. Dashboard.
+2. Users.
+3. Faculty.
+4. Groups.
+5. Papers.
+6. Security Center.
+7. Investigations.
+8. Reports.
+9. Settings.
+
+FACULTY NAVIGATION:
+
+1. Dashboard.
+2. Chats.
+3. Upload Papers.
+4. My Papers.
+5. Student Groups.
+6. Security Alerts.
+7. Investigation Center.
+8. Profile.
+
+STUDENT NAVIGATION:
+
+1. Chats.
+2. Groups.
+3. Available Papers.
+4. Notifications.
+5. Profile.
+
+Create dedicated mobile and desktop layouts.
+
+==================================================
+PART 19: SEARCH AND FILTER SYSTEM
+==================================================
+
+Implement search for:
+
+- Users.
+- Students.
+- Faculty.
+- Groups.
+- Conversations.
+- Messages.
+- Subjects.
+- Question Papers.
+- Security Incidents.
+
+Apply permissions to search results.
+
+Unauthorized users must not discover confidential paper names or metadata.
+
+==================================================
+PART 20: SECURITY TESTING
+==================================================
+
+Before production, test these cases:
+
+TEST 1:
+Academic Student attempts to open an Elite paper.
+
+Expected: Access denied.
+
+TEST 2:
+Student attempts to download a restricted paper.
+
+Expected: No ordinary download endpoint or download permission.
+
+TEST 3:
+Student attempts to forward a restricted document.
+
+Expected: Transfer blocked and incident recorded.
+
+TEST 4:
+Student attempts to send a restricted paper to an unauthorized group.
+
+Expected: Transfer blocked and Faculty notified.
+
+TEST 5:
+Student changes Paper ID in an API request.
+
+Expected: Backend authorization denies access.
+
+TEST 6:
+Student attempts direct storage access.
+
+Expected: Access denied.
+
+TEST 7:
+Faculty attempts to access an unauthorized department's papers.
+
+Expected: Access denied unless explicitly authorized.
+
+TEST 8:
+Super Admin attempts to upload a question paper.
+
+Expected: Upload permission denied.
+
+TEST 9:
+Suspended student attempts to log in.
+
+Expected: Login denied.
+
+TEST 10:
+Expired paper is accessed.
+
+Expected: Access denied.
+
+TEST 11:
+Emergency Lock is activated during a viewing session.
+
+Expected: New access denied and existing viewing authorization revoked.
+
+TEST 12:
+Unauthorized user tries to modify their role.
+
+Expected: Database and backend reject the modification.
+
+Create automated security tests and document the results.
+
+==================================================
+PART 21: PERFORMANCE AND RELIABILITY
+==================================================
+
+Optimize:
+
+- Real-time messaging.
+- Database reads.
+- Image loading.
+- PDF preview.
+- Notification delivery.
+- Mobile performance.
+- API response times.
+- Error handling.
+
+Add:
+
+- Loading screens.
+- Retry mechanisms.
+- Offline indicators.
+- Connection status.
+- Session recovery.
+- Crash reporting.
+- Structured error logs.
+
+Do not expose confidential data in error messages or logs.
+
+==================================================
+PART 22: ANDROID APPLICATION
+==================================================
+
+Create an Android-compatible application.
+
+Requirements:
+
+- Mobile-first design.
+- Secure login.
+- Messaging.
+- Group chat.
+- Notifications.
+- Secure document preview.
+- Screenshot restrictions for protected screens.
+- Session management.
+- Deep-link authorization checks.
+- Secure local storage.
+- Network security configuration.
+
+Generate an Android project and provide instructions for:
+
+- Building APK.
+- Building AAB.
+- Signing the application.
+- Testing on physical Android devices.
+- Updating the application.
+
+==================================================
+PART 23: WEBSITE APPLICATION
+==================================================
+
+Create a complete responsive website.
+
+Requirements:
+
+- Login.
+- Registration.
+- Role-based dashboard.
+- Real-time messaging.
+- Secure document viewer.
+- Faculty upload.
+- Admin dashboard.
+- Investigation center.
+- Notifications.
+- Search.
+- Analytics.
+- Responsive mobile layout.
+
+Use HTTPS.
+
+Do not expose private API credentials or document URLs.
+
+==================================================
+PART 24: FINAL DEVELOPMENT RULES
+==================================================
+
+These instructions are mandatory.
+
+1. Do not create a frontend-only application.
+2. Do not create fake chat functionality.
+3. Do not create fake security alerts.
+4. Do not use dummy database operations in production.
+5. Do not hardcode user credentials.
+6. Do not expose private storage links.
+7. Do not trust frontend role validation.
+8. Do not allow student paper uploads.
+9. Do not allow unauthorized document downloads.
+10. Do not allow unauthorized paper forwarding.
+11. Do not delete existing working modules.
+12. Do not leave critical security features unimplemented.
+13. Every button must perform its actual intended action.
+14. Every form must validate and save real data.
+15. Every security event must be recorded.
+16. Every paper access must be authorized.
+17. Every Faculty notification must be connected to a real backend event.
+18. Maintain consistent functionality across Android and Website.
+
+If a feature cannot be implemented within Google AI Studio's current environment, explain exactly what additional backend service, Android code or deployment step is required.
+
+Never claim that an incomplete feature is functional.
+
+==================================================
+PART 25: DEVELOPMENT EXECUTION PLAN
+==================================================
+
+Develop in the following order.
+
+PHASE 1:
+Project foundation, Firebase setup, Authentication, Roles, Database.
+
+PHASE 2:
+User profiles, Faculty management, Student groups.
+
+PHASE 3:
+Real-time private messaging and group messaging.
+
+PHASE 4:
+Faculty question paper upload and private storage.
+
+PHASE 5:
+Secure preview-only PDF viewer and dynamic watermark.
+
+PHASE 6:
+Document sharing restrictions and leak prevention engine.
+
+PHASE 7:
+Faculty notifications and investigation center.
+
+PHASE 8:
+Super Admin Security Control Center.
+
+PHASE 9:
+Android application and responsive website integration.
+
+PHASE 10:
+Security testing, performance testing and deployment.
+
+After every phase:
+- Verify the implementation.
+- Test actual functionality.
+- Fix errors.
+- Preserve completed features.
+- Continue to the next phase.
+
+Do not stop after creating the dashboard or login screen.
+
+==================================================
+FINAL PRODUCT REQUIREMENT
+==================================================
+
+Deliver ELITE PAPERGUARD as a complete college communication and confidential document protection platform.
+
+The final system must provide:
+
+WHATSAPP-STYLE COMMUNICATION.
+
+PRIVATE MESSAGING.
+
+SECURE GROUPS.
+
+FACULTY-ONLY QUESTION PAPER UPLOAD.
+
+PREVIEW-ONLY CONFIDENTIAL DOCUMENTS.
+
+NO ORDINARY DOWNLOAD OR FORWARDING.
+
+DYNAMIC WATERMARKS.
+
+AUTOMATIC LEAK ATTEMPT DETECTION.
+
+IMMEDIATE FACULTY SECURITY NOTIFICATIONS.
+
+STUDENT ACTIVITY AUDITING.
+
+SUPER ADMIN SECURITY CONTROL CENTER.
+
+ANDROID + WEB SUPPORT.
+
+REAL DATABASE AND BACKEND.
+
+FINAL PRODUCT IDENTITY:
+
+ELITE PAPERGUARD
+
+"YOUR COMMUNICATION. YOUR SECURITY. YOUR TRUST."
+
+Start by inspecting the available Google AI Studio environment, setting up the architecture and implementing the application in phases. Prioritize real functionality and verifiable security over visual demonstrations.

@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// READY-TO-ENABLE TEMPLATE:
+// Firebase Storage is NOT currently enabled in this project's firebase.json / Gradle dependencies.
+// When you enable Firebase Storage in Firebase Console -> Storage, add:
+//   "storage": { "rules": "storage.rules" }
+// to firebase.json and deploy with:
+//   firebase deploy --only storage
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAllowedContentType() {
+      return request.resource.contentType.matches(
+        '(image/(jpeg|png|webp|gif)|application/pdf|application/msword|' +
+        'application/vnd\\.openxmlformats-officedocument\\..+|' +
+        'application/vnd\\.ms-(excel|powerpoint)|text/(plain|csv)|' +
+        'application/(zip|x-rar-compressed|vnd\\.rar|x-7z-compressed|json)|' +
+        'audio/(mpeg|mp4|aac|x-m4a|wav|ogg|webm)|video/(mp4|webm|quicktime))'
+      );
+    }
+
+    match /conversations/{convId}/media/{mediaId}/{allPaths=**} {
+      // Authenticate & restrict file size (25 MB when Storage is enabled) and content type
+      allow read: if isSignedIn() &&
+        firestore.exists(/databases/ai-studio-android-papergua-86499d23-5a9d-4d1c-80aa-a32ce19f040d/documents/conversations/$(convId)) &&
+        request.auth.uid in firestore.get(/databases/ai-studio-android-papergua-86499d23-5a9d-4d1c-80aa-a32ce19f040d/documents/conversations/$(convId)).data.participantUids;
+
+      allow write: if isSignedIn() &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        isAllowedContentType() &&
+        firestore.exists(/databases/ai-studio-android-papergua-86499d23-5a9d-4d1c-80aa-a32ce19f040d/documents/conversations/$(convId)) &&
+        request.auth.uid in firestore.get(/databases/ai-studio-android-papergua-86499d23-5a9d-4d1c-80aa-a32ce19f040d/documents/conversations/$(convId)).data.participantUids;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

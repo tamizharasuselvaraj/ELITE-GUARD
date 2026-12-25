@@ -1,0 +1,23 @@
+{
+  "name": "ELITE GUARD",
+  "short_name": "Elite Guard",
+  "description": "Private security community, encrypted group messaging, contact invitations, and confidential question paper protection platform.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#010000",
+  "theme_color": "#D4AF37",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

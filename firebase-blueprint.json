@@ -1,0 +1,578 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authoritative user account and institutional profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "registerNumber": { "type": "string" },
+        "department": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "section": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "FACULTY", "ELITE_STUDENT", "ACADEMIC_STUDENT"] },
+        "requestedRole": { "type": "string", "enum": ["FACULTY", "ELITE_STUDENT", "ACADEMIC_STUDENT"] },
+        "status": { "type": "string", "enum": ["PENDING", "ACTIVE", "SUSPENDED"] },
+        "publicKeyPem": { "type": "string" },
+        "keyVersion": { "type": "integer" },
+        "lastSeenText": { "type": "string" },
+        "online": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "registerNumber", "department", "role", "status", "createdAt", "updatedAt"]
+    },
+    "DirectoryEntry": {
+      "title": "DirectoryEntry",
+      "description": "Non-PII campus contact card for chat discovery and E2EE public key lookup.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "registerNumber": { "type": "string" },
+        "department": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "role": { "type": "string" },
+        "status": { "type": "string" },
+        "publicKeyPem": { "type": "string" },
+        "online": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "department", "role", "status", "updatedAt"]
+    },
+    "RoleAssignment": {
+      "title": "RoleAssignment",
+      "description": "Admin-managed role authority document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "FACULTY", "ELITE_STUDENT", "ACADEMIC_STUDENT"] },
+        "department": { "type": "string" },
+        "assignedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "assignedBy", "updatedAt"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Academic department configuration.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "active", "createdBy", "createdAt"]
+    },
+    "CampusGroup": {
+      "title": "CampusGroup",
+      "description": "Managed academic, elite, faculty, or announcement group.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["ELITE_STUDENTS", "FACULTY", "DEPARTMENT", "SUBJECT", "ANNOUNCEMENTS", "PROJECT"] },
+        "department": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "restrictedOnly": { "type": "boolean" },
+        "mutedByUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "department", "adminUid", "memberUids", "restrictedOnly", "createdAt", "updatedAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Relational group membership approval record.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string" },
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "status": { "type": "string", "enum": ["APPROVED", "PENDING", "REMOVED"] },
+        "approvedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "userId", "displayName", "status", "approvedBy", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Real-time 1:1 or group conversation metadata.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["DIRECT", "GROUP"] },
+        "title": { "type": "string" },
+        "groupId": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "pinnedByUids": { "type": "array" },
+        "archivedByUids": { "type": "array" },
+        "mutedByUids": { "type": "array" },
+        "typingUids": { "type": "array" },
+        "lastMessagePreview": { "type": "string" },
+        "lastMessageSenderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "title", "participantUids", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "End-to-end encrypted chat message or Faculty-authorized paper notification card.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "messageType": { "type": "string", "enum": ["E2EE_TEXT", "TEXT", "VOICE_NOTE", "IMAGE_ATTACHMENT", "DOC_ATTACHMENT", "PAPER_CARD"] },
+        "ciphertext": { "type": "string" },
+        "iv": { "type": "string" },
+        "wrappedKeys": { "type": "object" },
+        "paperId": { "type": "string" },
+        "paperTitle": { "type": "string" },
+        "replyToMessageId": { "type": "string" },
+        "replyPreview": { "type": "string" },
+        "reactions": { "type": "object" },
+        "edited": { "type": "boolean" },
+        "deleted": { "type": "boolean" },
+        "deliveryStatus": { "type": "string", "enum": ["SENT", "DELIVERED", "READ"] },
+        "readByUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "senderId", "senderName", "participantUids", "messageType", "ciphertext", "edited", "deleted", "deliveryStatus", "createdAt", "updatedAt"]
+    },
+    "QuestionPaper": {
+      "title": "QuestionPaper",
+      "description": "Faculty-uploaded confidential question paper metadata.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "department": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "semester": { "type": "string" },
+        "examType": { "type": "string" },
+        "confidentialityLevel": { "type": "string", "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "ELITE_RESTRICTED"] },
+        "authorizedGroupIds": { "type": "array" },
+        "authorizedGroupNames": { "type": "array" },
+        "authorizedUids": { "type": "array" },
+        "facultyId": { "type": "string" },
+        "facultyName": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVOKED", "EXPIRED"] },
+        "malwareScanStatus": { "type": "string" },
+        "fileType": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "pageCount": { "type": "integer" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subjectName", "subjectCode", "department", "academicYear", "semester", "examType", "confidentialityLevel", "authorizedUids", "facultyId", "facultyName", "status", "malwareScanStatus", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "PaperContent": {
+      "title": "PaperContent",
+      "description": "Private protected PDF/document payload readable only via verified viewing authorization.",
+      "type": "object",
+      "properties": {
+        "paperId": { "type": "string" },
+        "facultyId": { "type": "string" },
+        "authorizedUids": { "type": "array" },
+        "confidentialityLevel": { "type": "string" },
+        "pdfBase64": { "type": "string" },
+        "structuredText": { "type": "string" },
+        "fileName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paperId", "facultyId", "authorizedUids", "confidentialityLevel", "structuredText", "createdAt"]
+    },
+    "ViewingSession": {
+      "title": "ViewingSession",
+      "description": "Short-lived authorized viewing session for watermark tracking and revocation.",
+      "type": "object",
+      "properties": {
+        "paperId": { "type": "string" },
+        "paperTitle": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "registerNumber": { "type": "string" },
+        "department": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "EXPIRED", "REVOKED"] },
+        "deviceInfo": { "type": "string" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paperId", "paperTitle", "userId", "userName", "registerNumber", "department", "status", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "PaperAccessLog": {
+      "title": "PaperAccessLog",
+      "description": "Immutable record of paper access events.",
+      "type": "object",
+      "properties": {
+        "paperId": { "type": "string" },
+        "paperTitle": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "registerNumber": { "type": "string" },
+        "facultyId": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "action": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "pageNumber": { "type": "integer" },
+        "totalPages": { "type": "integer" },
+        "accessStatus": { "type": "string" },
+        "deviceInfo": { "type": "string" },
+        "captureState": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paperId", "paperTitle", "userId", "userName", "facultyId", "action", "createdAt"]
+    },
+    "RecipientTracking": {
+      "title": "RecipientTracking",
+      "description": "Independent per-recipient Shield Track PDF telemetry, session history, share/download blocks, and screenshot protection posture.",
+      "type": "object",
+      "properties": {
+        "paperId": { "type": "string" },
+        "paperTitle": { "type": "string" },
+        "facultyId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "registerNumber": { "type": "string" },
+        "department": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "assignedGroups": { "type": "array" },
+        "sentStatus": { "type": "string", "enum": ["SENT", "FAILED"] },
+        "deliveryStatus": { "type": "string", "enum": ["DELIVERED", "PENDING", "REVOKED"] },
+        "readStatus": { "type": "string", "enum": ["UNSEEN", "SEEN"] },
+        "firstViewedAt": { "type": "string", "format": "date-time" },
+        "lastViewedAt": { "type": "string", "format": "date-time" },
+        "totalViewCount": { "type": "integer" },
+        "totalViewingDurationSeconds": { "type": "integer" },
+        "screenshotDetectedCount": { "type": "integer" },
+        "screenshotBlockedObservableCount": { "type": "integer" },
+        "captureProtectionState": { "type": "string", "enum": ["SCREENSHOT_BLOCKED", "SCREENSHOT_DETECTED", "SCREEN_RECORDING_RESTRICTION", "UNKNOWN"] },
+        "blockedShareAttempts": { "type": "integer" },
+        "blockedDownloadAttempts": { "type": "integer" },
+        "accessRevoked": { "type": "boolean" },
+        "revokedAt": { "type": "string", "format": "date-time" },
+        "sessionExpiresAt": { "type": "string", "format": "date-time" },
+        "lastSessionId": { "type": "string" },
+        "lastDeviceInfo": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paperId", "paperTitle", "facultyId", "studentId", "studentName", "registerNumber", "sentStatus", "deliveryStatus", "readStatus", "totalViewCount", "totalViewingDurationSeconds", "screenshotDetectedCount", "blockedShareAttempts", "blockedDownloadAttempts", "accessRevoked", "createdAt", "updatedAt"]
+    },
+    "PaperRecipientTracking": {
+      "title": "PaperRecipientTracking",
+      "description": "Normalized recipient-level tracking record (paper_recipient_tracking).",
+      "type": "object",
+      "properties": {
+        "paper_id": { "type": "string" },
+        "recipient_id": { "type": "string" },
+        "sender_id": { "type": "string" },
+        "sent_at": { "type": "string", "format": "date-time" },
+        "delivered_at": { "type": "string", "format": "date-time" },
+        "first_viewed_at": { "type": "string", "format": "date-time" },
+        "last_viewed_at": { "type": "string", "format": "date-time" },
+        "view_count": { "type": "integer" },
+        "total_view_duration": { "type": "integer" },
+        "access_status": { "type": "string", "enum": ["SENT", "DELIVERED", "SEEN", "UNSEEN", "BLOCKED", "REVOKED", "EXPIRED", "UNKNOWN"] },
+        "revoked_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paper_id", "recipient_id", "sender_id", "sent_at", "view_count", "total_view_duration", "access_status"]
+    },
+    "DocumentSecurityEvent": {
+      "title": "DocumentSecurityEvent",
+      "description": "Normalized Shield Track document security event with evidence source and verification status (document_security_events).",
+      "type": "object",
+      "properties": {
+        "paper_id": { "type": "string" },
+        "student_id": { "type": "string" },
+        "faculty_id": { "type": "string" },
+        "event_type": { "type": "string" },
+        "event_timestamp": { "type": "string", "format": "date-time" },
+        "session_id": { "type": "string" },
+        "device_type": { "type": "string" },
+        "event_result": { "type": "string", "enum": ["BLOCKED", "DENIED", "FLAGGED", "UNKNOWN"] },
+        "blocking_reason": { "type": "string" },
+        "evidence_source": { "type": "string" },
+        "verification_status": { "type": "string", "enum": ["VERIFIED_PLATFORM", "POLICY_BLOCKED", "PLATFORM_LIMITATION", "UNKNOWN"] }
+      },
+      "required": ["paper_id", "student_id", "faculty_id", "event_type", "event_timestamp", "session_id", "device_type", "event_result", "blocking_reason", "evidence_source", "verification_status"]
+    },
+    "DocumentViewingSession": {
+      "title": "DocumentViewingSession",
+      "description": "Normalized viewing session lifecycle record (document_viewing_sessions).",
+      "type": "object",
+      "properties": {
+        "paper_id": { "type": "string" },
+        "student_id": { "type": "string" },
+        "faculty_id": { "type": "string" },
+        "session_started_at": { "type": "string", "format": "date-time" },
+        "session_ended_at": { "type": "string", "format": "date-time" },
+        "duration": { "type": "integer" },
+        "session_status": { "type": "string", "enum": ["ACTIVE", "CLOSED", "EXPIRED", "REVOKED"] }
+      },
+      "required": ["paper_id", "student_id", "faculty_id", "session_started_at", "duration", "session_status"]
+    },
+    "FacultySecurityNotification": {
+      "title": "FacultySecurityNotification",
+      "description": "Normalized persistent Faculty security alert & investigation link record (faculty_security_notifications).",
+      "type": "object",
+      "properties": {
+        "faculty_id": { "type": "string" },
+        "student_id": { "type": "string" },
+        "paper_id": { "type": "string" },
+        "event_id": { "type": "string" },
+        "notification_type": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "read_status": { "type": "string", "enum": ["UNREAD", "READ"] },
+        "investigation_status": { "type": "string", "enum": ["NEW", "UNDER_REVIEW", "INVESTIGATING", "RESOLVED", "FALSE_POSITIVE", "ESCALATED_TO_ADMIN"] }
+      },
+      "required": ["faculty_id", "student_id", "paper_id", "event_id", "notification_type", "created_at", "read_status", "investigation_status"]
+    },
+    "SecurityEvent": {
+      "title": "SecurityEvent",
+      "description": "Leak prevention security event (blocked sharing, unauthorized access, suspicious activity).",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "registerNumber": { "type": "string" },
+        "department": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "paperId": { "type": "string" },
+        "paperTitle": { "type": "string" },
+        "senderId": { "type": "string" },
+        "recipientId": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "groupId": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "deviceInfo": { "type": "string" },
+        "attemptedAction": { "type": "string" },
+        "result": { "type": "string", "enum": ["BLOCKED", "DENIED", "FLAGGED"] },
+        "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+        "classification": { "type": "string", "enum": ["BLOCKED_ATTEMPT", "SUSPICIOUS_ACTIVITY", "CONFIRMED_INCIDENT"] },
+        "reasonForRejection": { "type": "string" },
+        "responsibleFacultyId": { "type": "string" },
+        "eventCategory": { "type": "string", "enum": ["SHARE_ATTEMPT", "DOWNLOAD_ATTEMPT", "SCREENSHOT_EVENT", "ACCESS_VIOLATION"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "registerNumber", "paperId", "paperTitle", "attemptedAction", "result", "severity", "classification", "reasonForRejection", "responsibleFacultyId", "createdAt"]
+    },
+    "Investigation": {
+      "title": "Investigation",
+      "description": "Faculty and Super Admin security incident investigation workflow.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string" },
+        "paperId": { "type": "string" },
+        "paperTitle": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "registerNumber": { "type": "string" },
+        "facultyId": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "UNDER_REVIEW", "INVESTIGATING", "RESOLVED", "FALSE_POSITIVE", "ESCALATED_TO_ADMIN"] },
+        "notes": { "type": "array" },
+        "lastActionBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "paperId", "paperTitle", "studentId", "studentName", "facultyId", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Persistent in-app notification and Faculty security alert.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string" },
+        "priority": { "type": "string" },
+        "paperId": { "type": "string" },
+        "paperTitle": { "type": "string" },
+        "eventId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentRegisterNumber": { "type": "string" },
+        "studentDepartment": { "type": "string" },
+        "studentYear": { "type": "string" },
+        "targetRecipientId": { "type": "string" },
+        "targetRecipientName": { "type": "string" },
+        "attemptedAction": { "type": "string" },
+        "actionResult": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientUid", "title", "message", "type", "priority", "read", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only security and governance audit trail.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "actorRole", "action", "targetType", "targetId", "details", "createdAt"]
+    },
+    "UserDevice": {
+      "title": "UserDevice",
+      "description": "Registered user device for session control and remote revocation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "osVersion": { "type": "string" },
+        "active": { "type": "boolean" },
+        "revoked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceName", "osVersion", "active", "revoked", "createdAt", "updatedAt"]
+    },
+    "UserSession": {
+      "title": "UserSession",
+      "description": "Active user login session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVOKED", "EXPIRED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceId", "status", "createdAt", "updatedAt"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Global platform configuration and Emergency Security Lock state.",
+      "type": "object",
+      "properties": {
+        "emergencyLockActive": { "type": "boolean" },
+        "emergencyLockReason": { "type": "string" },
+        "activatedByUid": { "type": "string" },
+        "activatedByName": { "type": "string" },
+        "sessionTimeoutMinutes": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["emergencyLockActive", "emergencyLockReason", "sessionTimeoutMinutes", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User profiles and account governance."
+    },
+    "/directory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryEntry" },
+      "description": "Non-PII contact cards for chat and E2EE key lookup."
+    },
+    "/roles/{userId}": {
+      "schema": { "$ref": "#/entities/RoleAssignment" },
+      "description": "Admin-controlled role assignments."
+    },
+    "/departments/{deptId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "Academic departments."
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/CampusGroup" },
+      "description": "Elite, Faculty, Department, Subject, and Announcement groups."
+    },
+    "/group_members/{membershipId}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Group membership approvals."
+    },
+    "/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Private 1:1 and group conversations."
+    },
+    "/conversations/{convId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Synchronized chat messages."
+    },
+    "/papers/{paperId}": {
+      "schema": { "$ref": "#/entities/QuestionPaper" },
+      "description": "Confidential question paper metadata."
+    },
+    "/paper_contents/{paperId}": {
+      "schema": { "$ref": "#/entities/PaperContent" },
+      "description": "Protected document content payload."
+    },
+    "/viewing_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ViewingSession" },
+      "description": "Authorized time-boxed paper viewing sessions."
+    },
+    "/paper_access/{accessId}": {
+      "schema": { "$ref": "#/entities/PaperAccessLog" },
+      "description": "Document access logs."
+    },
+    "/recipient_tracking/{trackingId}": {
+      "schema": { "$ref": "#/entities/RecipientTracking" },
+      "description": "Per-recipient Shield Track PDF activity and violation telemetry."
+    },
+    "/security_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityEvent" },
+      "description": "Real-time leak prevention security events."
+    },
+    "/investigations/{investigationId}": {
+      "schema": { "$ref": "#/entities/Investigation" },
+      "description": "Faculty and Admin incident investigations."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Persistent user notifications and Faculty security alerts."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable system audit trail."
+    },
+    "/user_devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/UserDevice" },
+      "description": "User device registrations."
+    },
+    "/user_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/UserSession" },
+      "description": "User session records."
+    },
+    "/system_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "Global platform configuration and Emergency Lock."
+    },
+    "/paper_recipient_tracking/{trackingId}": {
+      "schema": { "$ref": "#/entities/PaperRecipientTracking" },
+      "description": "Normalized per-recipient PDF delivery, viewing count, duration, and revocation tracking."
+    },
+    "/document_security_events/{eventId}": {
+      "schema": { "$ref": "#/entities/DocumentSecurityEvent" },
+      "description": "Immutable security event audit records with evidence source and verification status."
+    },
+    "/document_viewing_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/DocumentViewingSession" },
+      "description": "Student PDF viewing session start, end, duration, and status tracking."
+    },
+    "/faculty_security_notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/FacultySecurityNotification" },
+      "description": "Persistent Faculty security alerts linked to incident investigations."
+    }
+  }
+}

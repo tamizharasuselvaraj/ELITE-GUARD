@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#010101" />
+  <title>ELITE GUARD • Smart Group Invitation &amp; App Download</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="invite-container">
+    <section class="invite-hero">
+      <img class="invite-hero-logo" src="assets/elite-guard-logo.png" alt="ELITE GUARD Official Crown Emblem" />
+      <h1 style="margin:0;color:var(--gold);letter-spacing:0.06em;">ELITE GUARD</h1>
+      <p class="subtitle" style="margin:0;font-size:0.9rem;">Private Security Community &amp; Verified Group Invitation</p>
+    </section>
+
+    <section class="card stack">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span id="tokenBadge" class="chip chip-idle">Checking invitation link...</span>
+        <span id="platformBadge" class="chip chip-idle">Detecting device...</span>
+      </div>
+      <h2 style="margin:0;color:var(--gold-bright);">You're invited to join ELITE GUARD!</h2>
+      <p class="muted-text" style="font-size:0.88rem;line-height:1.5;">
+        Join our private security community using the link below. Open this invitation inside the ELITE GUARD app to verify your phone number via OTP and join your assigned private group with normal Member access.
+      </p>
+
+      <a id="openAppBtn" href="eliteguard://invite" class="btn-primary full-width">Open in ELITE GUARD App</a>
+
+      <div id="deferredNotice" class="disclosure-banner hidden" style="font-size:0.82rem;">
+        <strong>Invitation Saved for After Install</strong><br />
+        Your invitation token is preserved safely on this device. Install ELITE GUARD first, then tap <strong>Open in ELITE GUARD App</strong> (or paste your token inside the app).
+      </div>
+    </section>
+
+    <section id="androidDownloadCard" class="card stack hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h3 style="margin:0;color:var(--gold-bright);">Download ELITE GUARD (Android)</h3>
+        <span id="androidVersionChip" class="chip chip-idle">Checking latest release...</span>
+      </div>
+      <p id="androidReleaseMeta" class="muted-text" style="font-size:0.82rem;line-height:1.45;">
+        Checking the official HTTPS release configured by the ELITE GUARD Owner...
+      </p>
+      <a id="androidApkDownloadBtn" href="#" class="btn-primary full-width hidden" rel="noopener noreferrer">Download Latest APK</a>
+      <button id="copyApkUrlBtn" class="btn-secondary full-width hidden" type="button">Copy Official APK Download Link</button>
+      <p id="androidReleaseNotes" class="muted-text hidden" style="font-size:0.8rem;line-height:1.45;"></p>
+      <p id="androidChecksum" class="muted-text hidden" style="font-size:0.72rem;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"></p>
+      <div id="androidUnconfiguredNotice" class="disclosure-banner hidden" style="font-size:0.82rem;">
+        <strong>Official APK URL Not Configured Yet</strong><br />
+        For your security, ELITE GUARD never displays unverified or placeholder download links. Ask the Owner to publish the official HTTPS APK URL under <strong>Owner Portal → Invites &amp; APK</strong>.
+      </div>
+      <p id="androidInstallSteps" class="muted-text" style="font-size:0.78rem;line-height:1.45;">
+        Install note: Android may ask you to allow <em>Install unknown apps</em> for your browser once when installing an APK directly. Always verify you are downloading from the official Owner HTTPS link.
+      </p>
+    </section>
+
+    <section id="iosDownloadCard" class="card stack hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h3 style="margin:0;color:var(--gold-bright);">ELITE GUARD on iPhone &amp; iPad</h3>
+        <span id="iosVersionChip" class="chip chip-idle">iOS Detected</span>
+      </div>
+      <p class="muted-text" style="font-size:0.84rem;line-height:1.5;">
+        Android APK files cannot be installed on Apple iOS devices. Use the official iOS TestFlight / App Store release below when enabled by the Owner, or continue in the secure web workspace.
+      </p>
+      <a id="iosStoreBtn" href="#" class="btn-primary full-width hidden" rel="noopener noreferrer">Open Official iOS App Link</a>
+      <div id="iosPendingNotice" class="disclosure-banner hidden" style="font-size:0.82rem;">
+        <strong>iOS App Build Pending</strong><br />
+        An iOS TestFlight or App Store link has not been published yet. You can keep this invitation token saved below or contact your administrator for access.
+      </div>
+    </section>
+
+    <section class="card stack">
+      <h3 style="margin:0;color:var(--gold-bright);">Fallback: Copy or Paste Invitation Token</h3>
+      <p class="muted-text" style="font-size:0.82rem;line-height:1.45;">
+        If the link does not open the app automatically, copy this token and open <strong>ELITE GUARD → Contacts → Join via Invitation Link</strong> after signing in with Google and verifying your phone number.
+      </p>
+      <div class="composer-row">
+        <input id="inviteTokenField" type="text" readonly placeholder="No invitation token found in URL" />
+        <button id="copyTokenBtn" class="btn-secondary" type="button">Copy Token</button>
+      </div>
+      <p id="copyFeedback" class="muted-text" style="color:var(--green);"></p>
+      <button id="clearSavedTokenBtn" class="btn-secondary full-width hidden" type="button">Clear Saved Token</button>
+      <a href="index.html" class="btn-secondary full-width">Go to Web Workspace</a>
+    </section>
+  </main>
+
+  <script src="firebase-config.example.js"></script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "elite_guard_pending_invite_token";
+      const params = new URLSearchParams(window.location.search);
+      const urlToken = (params.get("token") || params.get("invite") || "").trim();
+      let token = urlToken;
+      let restoredFromStorage = false;
+
+      if (token.length >= 16) {
+        try { localStorage.setItem(STORAGE_KEY, token); } catch (_) {}
+      } else {
+        try {
+          const saved = (localStorage.getItem(STORAGE_KEY) || "").trim();
+          if (saved.length >= 16) {
+            token = saved;
+            restoredFromStorage = true;
+          }
+        } catch (_) {}
+      }
+
+      const ua = (navigator.userAgent || "").toLowerCase();
+      const isIPadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+      const isIOS = /iphone|ipad|ipod/.test(ua) || isIPadOS;
+      const isAndroid = !isIOS && /android/.test(ua);
+
+      const tokenBadge = document.getElementById("tokenBadge");
+      const platformBadge = document.getElementById("platformBadge");
+      const deferredNotice = document.getElementById("deferredNotice");
+      const tokenField = document.getElementById("inviteTokenField");
+      const openAppBtn = document.getElementById("openAppBtn");
+      const copyTokenBtn = document.getElementById("copyTokenBtn");
+      const copyFeedback = document.getElementById("copyFeedback");
+      const clearSavedTokenBtn = document.getElementById("clearSavedTokenBtn");
+
+      const androidCard = document.getElementById("androidDownloadCard");
+      const androidVersionChip = document.getElementById("androidVersionChip");
+      const androidReleaseMeta = document.getElementById("androidReleaseMeta");
+      const androidApkDownloadBtn = document.getElementById("androidApkDownloadBtn");
+      const copyApkUrlBtn = document.getElementById("copyApkUrlBtn");
+      const androidReleaseNotes = document.getElementById("androidReleaseNotes");
+      const androidChecksum = document.getElementById("androidChecksum");
+      const androidUnconfiguredNotice = document.getElementById("androidUnconfiguredNotice");
+
+      const iosCard = document.getElementById("iosDownloadCard");
+      const iosVersionChip = document.getElementById("iosVersionChip");
+      const iosStoreBtn = document.getElementById("iosStoreBtn");
+      const iosPendingNotice = document.getElementById("iosPendingNotice");
+
+      if (isIOS) {
+        platformBadge.textContent = "Apple iOS";
+        platformBadge.className = "chip chip-live";
+        iosCard.classList.remove("hidden");
+        androidCard.classList.add("hidden"); // Never offer Android APK on iOS devices
+        openAppBtn.textContent = "Open in ELITE GUARD App (if installed)";
+      } else if (isAndroid) {
+        platformBadge.textContent = "Android Device";
+        platformBadge.className = "chip chip-live";
+        androidCard.classList.remove("hidden");
+        iosCard.classList.add("hidden");
+      } else {
+        platformBadge.textContent = "Desktop / Web Browser";
+        platformBadge.className = "chip chip-idle";
+        androidCard.classList.remove("hidden");
+        iosCard.classList.remove("hidden");
+      }
+
+      if (token.length >= 16) {
+        const prefix = token.slice(0, 6).toUpperCase();
+        tokenBadge.textContent = restoredFromStorage
+          ? "Saved Invitation • Ref: " + prefix
+          : "Invitation Detected • Ref: " + prefix;
+        tokenBadge.className = "chip chip-live";
+        tokenField.value = token;
+        openAppBtn.href = "eliteguard://invite?token=" + encodeURIComponent(token);
+        deferredNotice.classList.remove("hidden");
+        clearSavedTokenBtn.classList.remove("hidden");
+      } else {
+        tokenBadge.textContent = "No Invitation Token Provided";
+        tokenBadge.className = "chip chip-warn";
+        copyTokenBtn.disabled = true;
+      }
+
+      function isValidHttpsUrl(raw) {
+        if (!raw || typeof raw !== "string") return false;
+        const trimmed = raw.trim();
+        if (!/^https:\/\/[^\s]+$/i.test(trimmed)) return false;
+        try {
+          const u = new URL(trimmed);
+          return u.protocol === "https:" && u.hostname.length > 0;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function readString(fields, key) {
+        return fields && fields[key] && typeof fields[key].stringValue === "string"
+          ? fields[key].stringValue.trim()
+          : "";
+      }
+
+      function applyReleaseData(release) {
+        const versionName = release.versionName || "";
+        const apkUrl = isValidHttpsUrl(release.apkDownloadUrl) ? release.apkDownloadUrl.trim() : "";
+        const iosUrl = isValidHttpsUrl(release.iosDistributionUrl) ? release.iosDistributionUrl.trim() : "";
+        const sizeLabel = release.fileSizeLabel || "";
+        const notes = release.releaseNotes || "";
+        const checksum = release.sha256Checksum || "";
+        const iosVersion = release.iosVersionName || "";
+
+        if (apkUrl) {
+          androidVersionChip.textContent = versionName ? "v" + versionName : "Latest Release";
+          androidVersionChip.className = "chip chip-live";
+          androidReleaseMeta.textContent = sizeLabel
+            ? "Official verified HTTPS build (" + sizeLabel + "). Download and install to join your group."
+            : "Official verified HTTPS build. Download and install to join your group.";
+          androidApkDownloadBtn.href = apkUrl;
+          androidApkDownloadBtn.classList.remove("hidden");
+          copyApkUrlBtn.classList.remove("hidden");
+          androidUnconfiguredNotice.classList.add("hidden");
+          copyApkUrlBtn.onclick = async function () {
+            try {
+              await navigator.clipboard.writeText(apkUrl);
+              copyFeedback.textContent = "Official APK download link copied.";
+            } catch (_) {
+              copyFeedback.textContent = "Copy failed. Long-press the Download Latest APK button to copy the link.";
+            }
+          };
+          if (notes) {
+            androidReleaseNotes.textContent = "Release notes: " + notes;
+            androidReleaseNotes.classList.remove("hidden");
+          }
+          if (checksum) {
+            androidChecksum.textContent = "SHA-256: " + checksum;
+            androidChecksum.classList.remove("hidden");
+          }
+        } else {
+          androidVersionChip.textContent = "Awaiting Official URL";
+          androidVersionChip.className = "chip chip-warn";
+          androidReleaseMeta.textContent = "No verified Android APK download link has been published yet.";
+          androidApkDownloadBtn.classList.add("hidden");
+          copyApkUrlBtn.classList.add("hidden");
+          androidUnconfiguredNotice.classList.remove("hidden");
+        }
+
+        if (iosUrl) {
+          iosVersionChip.textContent = iosVersion ? "iOS v" + iosVersion : "Official iOS Build";
+          iosVersionChip.className = "chip chip-live";
+          iosStoreBtn.href = iosUrl;
+          iosStoreBtn.classList.remove("hidden");
+          iosPendingNotice.classList.add("hidden");
+        } else {
+          iosVersionChip.textContent = "iOS Pending";
+          iosVersionChip.className = "chip chip-idle";
+          iosStoreBtn.classList.add("hidden");
+          iosPendingNotice.classList.remove("hidden");
+        }
+      }
+
+      async function loadLatestRelease() {
+        let cfg = window.SHIELD_TRACK_FIREBASE_CONFIG || {};
+        if ((!cfg.apiKey || cfg.apiKey === "REPLACE_WITH_FIREBASE_WEB_API_KEY") && window.location.protocol.startsWith("http")) {
+          try {
+            const initResp = await fetch("/__/firebase/init.json", { cache: "no-store" });
+            if (initResp.ok) {
+              const initCfg = await initResp.json();
+              cfg = {
+                ...initCfg,
+                projectId: initCfg.projectId || cfg.projectId || "elite-gaurd",
+                firestoreDatabaseId: initCfg.firestoreDatabaseId || cfg.firestoreDatabaseId || "ai-studio-android-papergua-86499d23-5a9d-4d1c-80aa-a32ce19f040d"
+              };
+            }
+          } catch (_) {}
+        }
+        const projectId = (cfg.projectId || "").trim();
+        const dbId = (cfg.firestoreDatabaseId || "(default)").trim();
+        const apiKey = (cfg.apiKey || "").trim();
+
+        if (!projectId || !apiKey || apiKey === "REPLACE_WITH_FIREBASE_WEB_API_KEY") {
+          applyReleaseData({});
+          return;
+        }
+
+        const endpoint =
+          "https://firestore.googleapis.com/v1/projects/" +
+          encodeURIComponent(projectId) +
+          "/databases/" +
+          encodeURIComponent(dbId) +
+          "/documents/app_releases/latest?key=" +
+          encodeURIComponent(apiKey);
+
+        try {
+          const resp = await fetch(endpoint, { method: "GET", cache: "no-store" });
+          if (!resp.ok) {
+            applyReleaseData({});
+            return;
+          }
+          const data = await resp.json();
+          const fields = data && data.fields ? data.fields : {};
+          applyReleaseData({
+            versionName: readString(fields, "versionName"),
+            apkDownloadUrl: readString(fields, "apkDownloadUrl"),
+            fileSizeLabel: readString(fields, "fileSizeLabel"),
+            releaseNotes: readString(fields, "releaseNotes"),
+            sha256Checksum: readString(fields, "sha256Checksum"),
+            iosDistributionUrl: readString(fields, "iosDistributionUrl"),
+            iosVersionName: readString(fields, "iosVersionName")
+          });
+        } catch (_) {
+          applyReleaseData({});
+        }
+      }
+
+      copyTokenBtn.addEventListener("click", async function () {
+        if (!token) return;
+        try {
+          await navigator.clipboard.writeText(token);
+          copyFeedback.textContent = "Invitation token copied. Open ELITE GUARD and paste it to verify your phone.";
+        } catch (_) {
+          tokenField.select();
+          document.execCommand("copy");
+          copyFeedback.textContent = "Token selected and copied.";
+        }
+      });
+
+      clearSavedTokenBtn.addEventListener("click", function () {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        token = "";
+        tokenField.value = "";
+        copyTokenBtn.disabled = true;
+        deferredNotice.classList.add("hidden");
+        clearSavedTokenBtn.classList.add("hidden");
+        openAppBtn.href = "eliteguard://invite";
+        tokenBadge.textContent = "Saved Token Cleared";
+        tokenBadge.className = "chip chip-idle";
+        copyFeedback.textContent = "Saved invitation token removed from this browser.";
+      });
+
+      loadLatestRelease();
+    })();
+  </script>
+</body>
+</html>

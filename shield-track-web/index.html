@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#010101" />
+  <title>ELITE GUARD • Secure Community &amp; SHIELD TRACK</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.7.76/pdf.min.mjs" type="module"></script>
+</head>
+<body>
+  <!-- Auth View -->
+  <section id="authView" class="auth-screen">
+    <div class="auth-card">
+      <img class="auth-logo" src="assets/elite-guard-logo.png" alt="ELITE GUARD Official Crown Emblem" />
+      <h1 style="margin:0;color:var(--gold);letter-spacing:0.08em;font-size:1.45rem;">ELITE GUARD</h1>
+      <p class="muted-text" style="margin:0;">
+        Encrypted Campus Communication, Private Groups, Smart Invitations &amp; SHIELD TRACK Protected Document Viewer
+      </p>
+      <div id="authNotice" class="disclosure-banner" style="text-align:left;">
+        <strong>Web Security Policy:</strong> Synced in real time with the Android app using the same Firebase project. Browser download, print, copy, and right-click actions are blocked in the document viewer, though no browser can fully stop OS-level screenshots or external cameras.
+      </div>
+      <button id="googleSignInBtn" class="btn-primary full-width" type="button">Sign in with Google</button>
+      <a href="invite.html" class="btn-secondary full-width">Have a Group Invitation? Open Invite Page</a>
+      <p id="authErrorMsg" class="muted-text" style="color:var(--red);"></p>
+    </div>
+  </section>
+
+  <!-- Onboarding View (new verified Google users) -->
+  <section id="onboardingView" class="auth-screen hidden">
+    <div class="auth-card">
+      <img class="auth-logo" style="width:76px;height:76px;border-radius:18px;" src="assets/elite-guard-logo.png" alt="ELITE GUARD Emblem" />
+      <h2 style="margin:0;color:var(--gold);">Complete Your Profile</h2>
+      <p id="onboardEmailText" class="muted-text"></p>
+      <form id="onboardingForm" class="stack">
+        <div>
+          <label class="field-label" for="onboardName">Full Name</label>
+          <input id="onboardName" type="text" required maxlength="80" placeholder="Enter your full name" />
+        </div>
+        <div>
+          <label class="field-label" for="onboardRegNo">Register / ID Number</label>
+          <input id="onboardRegNo" type="text" required maxlength="40" placeholder="e.g. CS2026001" />
+        </div>
+        <div>
+          <label class="field-label" for="onboardDept">Department</label>
+          <select id="onboardDept" required></select>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="onboardYear">Year / Title</label>
+            <input id="onboardYear" type="text" maxlength="30" value="III Year" />
+          </div>
+          <div>
+            <label class="field-label" for="onboardSection">Section</label>
+            <input id="onboardSection" type="text" maxlength="20" value="A" />
+          </div>
+        </div>
+        <button id="onboardSubmitBtn" class="btn-primary full-width" type="submit">Enter ELITE GUARD</button>
+        <button id="onboardSignOutBtn" class="btn-secondary full-width" type="button">Sign Out</button>
+      </form>
+      <p id="onboardErrorMsg" class="muted-text" style="color:var(--red);"></p>
+    </div>
+  </section>
+
+  <!-- Account Gate View (SUSPENDED / PENDING) -->
+  <section id="gateView" class="auth-screen hidden">
+    <div class="auth-card">
+      <img class="auth-logo" style="width:76px;height:76px;border-radius:18px;" src="assets/elite-guard-logo.png" alt="ELITE GUARD Emblem" />
+      <h2 id="gateTitle" style="margin:0;color:var(--red);">Account Restricted</h2>
+      <p id="gateMessage" class="muted-text"></p>
+      <button id="gateSignOutBtn" class="btn-secondary full-width" type="button">Sign Out</button>
+    </div>
+  </section>
+
+  <!-- Authenticated Responsive App Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <img class="brand-logo" src="assets/elite-guard-logo.png" alt="ELITE GUARD Crown Emblem" />
+        <div class="brand-text">
+          <h1>ELITE GUARD</h1>
+          <p class="subtitle">Web &amp; SHIELD TRACK</p>
+        </div>
+      </div>
+      <nav id="sideNav" class="side-nav"></nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-meta">
+          <div id="sidebarUserName" style="font-weight:700;font-size:0.86rem;"></div>
+          <div id="sidebarUserRole" class="chip chip-gold" style="margin-top:4px;">Member</div>
+        </div>
+        <button id="sidebarSignOutBtn" class="btn-secondary btn-sm full-width" type="button">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title-group">
+          <div class="topbar-mobile-brand">
+            <img class="brand-logo" style="width:34px;height:34px;border-radius:9px;" src="assets/elite-guard-logo.png" alt="ELITE GUARD" />
+          </div>
+          <h2 id="activeViewTitle">Chats</h2>
+        </div>
+        <div class="session-controls">
+          <span id="emergencyChip" class="chip chip-warn hidden">EMERGENCY LOCK</span>
+          <span id="sessionTimerChip" class="chip chip-idle">Vault Idle</span>
+          <a href="invite.html" class="btn-secondary btn-sm nav-link-btn">Invite Link</a>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- CHATS VIEW -->
+        <section id="viewChats" class="workspace-view">
+          <div class="chat-layout">
+            <aside class="card chat-sidebar">
+              <div class="sidebar-header">
+                <h3 style="margin:0;">Channels</h3>
+                <span id="convCountChip" class="chip chip-idle">0</span>
+              </div>
+              <div id="conversationList" class="conv-list"></div>
+            </aside>
+            <div class="card chat-thread-pane">
+              <div class="thread-header">
+                <div style="min-width:0;">
+                  <h3 id="threadTitle" style="margin:0;">Select a Conversation</h3>
+                  <p id="threadSubtitle" class="muted-text">Real-time synced with Android</p>
+                </div>
+                <span id="threadPolicyChip" class="chip chip-amber hidden">Restricted</span>
+              </div>
+              <div id="messageList" class="message-list"></div>
+              <div id="mediaUploadProgress" class="upload-progress-bar hidden">
+                <div class="row-between" style="font-size:0.78rem;">
+                  <span id="uploadProgressLabel">Uploading...</span>
+                  <strong id="uploadProgressPct" style="color:var(--gold-bright);">0%</strong>
+                </div>
+                <div class="progress-track"><div id="uploadProgressFill" class="progress-fill"></div></div>
+              </div>
+              <div id="voiceRecordingBar" class="voice-rec-bar hidden">
+                <span id="voiceRecDot" class="rec-dot"></span>
+                <div style="flex:1;min-width:0;">
+                  <div id="voiceRecStatus" style="font-size:0.82rem;font-weight:700;">Recording voice note...</div>
+                  <div id="voiceRecDuration" class="muted-text" style="font-size:0.72rem;">0:00 • Private Audio</div>
+                </div>
+                <button id="voicePauseResumeBtn" class="btn-secondary btn-sm" type="button" title="Pause or Resume">Pause</button>
+                <button id="voiceStopPreviewBtn" class="btn-secondary btn-sm" type="button" title="Stop to preview">Preview</button>
+                <button id="voiceCancelBtn" class="btn-danger btn-sm" type="button" title="Cancel recording">Cancel</button>
+                <button id="voiceSendBtn" class="btn-primary btn-sm" type="button" title="Send voice note">Send</button>
+              </div>
+              <audio id="voiceDraftPreviewAudio" class="hidden" controls controlsList="nodownload"></audio>
+              <div id="adminsOnlyNotice" class="admins-only-banner hidden"></div>
+              <input id="chatFileInput" type="file" class="hidden" />
+              <form id="composerForm" class="composer-row hidden">
+                <button id="chatAttachBtn" class="btn-secondary btn-icon" type="button" title="Attach secure file" aria-label="Attach secure file">📎</button>
+                <input id="messageInput" type="text" maxlength="2000" placeholder="Send synced message..." autocomplete="off" />
+                <button id="chatMicBtn" class="btn-secondary btn-icon" type="button" title="Record voice note" aria-label="Record voice note">🎤</button>
+                <button class="btn-primary" type="submit">Send</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- GROUPS VIEW -->
+        <section id="viewGroups" class="workspace-view hidden stack">
+          <div class="row-between">
+            <div>
+              <h3 style="margin:0;color:var(--gold-bright);">Your Private Groups</h3>
+              <p class="muted-text">Strict membership isolation matches Android &amp; Firestore security rules.</p>
+            </div>
+            <button id="toggleCreateGroupBtn" class="btn-primary btn-sm hidden" type="button">+ Create Group</button>
+          </div>
+          <div id="createGroupCard" class="card card-gold hidden">
+            <h3>Create New Private Group</h3>
+            <form id="createGroupForm" class="stack">
+              <div class="grid-2">
+                <div>
+                  <label class="field-label" for="newGroupName">Group Name</label>
+                  <input id="newGroupName" type="text" required maxlength="80" placeholder="e.g. CSE Core Squad" />
+                </div>
+                <div>
+                  <label class="field-label" for="newGroupDept">Department</label>
+                  <select id="newGroupDept"></select>
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="newGroupDesc">Description</label>
+                <input id="newGroupDesc" type="text" maxlength="200" placeholder="Group purpose" />
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-label" for="newGroupSharing">Sharing Permission</label>
+                  <select id="newGroupSharing">
+                    <option value="OWNER_AND_ADMINS">Group Owner + Admins</option>
+                    <option value="OWNER_ONLY">Group Owner Only</option>
+                    <option value="ALL_MEMBERS">All Members</option>
+                  </select>
+                </div>
+                <div style="display:flex;align-items:flex-end;">
+                  <button class="btn-primary full-width" type="submit">Create &amp; Save Group</button>
+                </div>
+              </div>
+            </form>
+          </div>
+          <div id="groupsList" class="stack"></div>
+        </section>
+
+        <!-- CONTACTS & INVITATIONS VIEW -->
+        <section id="viewContacts" class="workspace-view hidden stack">
+          <div id="webAppDownloadCard" class="card card-gold stack hidden">
+            <div class="row-between">
+              <h3 style="margin:0;">Download ELITE GUARD App</h3>
+              <span id="webReleaseChip" class="chip chip-idle">Checking...</span>
+            </div>
+            <p id="webReleaseDesc" class="muted-text"></p>
+            <div class="row">
+              <a id="webApkDownloadLink" href="#" class="btn-primary btn-sm nav-link-btn hidden" rel="noopener noreferrer">Download Android APK</a>
+              <a id="webIosDownloadLink" href="#" class="btn-secondary btn-sm nav-link-btn hidden" rel="noopener noreferrer">Open iOS App Link</a>
+            </div>
+          </div>
+
+          <div id="generateInviteCard" class="card card-gold hidden stack">
+            <h3 style="margin:0;">Generate Group Invitation</h3>
+            <p class="muted-text">Create a hashed, expiring, revocable invite link. Joined users strictly receive normal Member access.</p>
+            <form id="generateInviteForm" class="stack">
+              <div class="grid-2">
+                <div>
+                  <label class="field-label" for="invGroupSelect">Target Group</label>
+                  <select id="invGroupSelect"></select>
+                </div>
+                <div>
+                  <label class="field-label" for="invExpiryHours">Expiry</label>
+                  <select id="invExpiryHours">
+                    <option value="24">24 Hours</option>
+                    <option value="72">3 Days</option>
+                    <option value="168" selected>7 Days</option>
+                    <option value="720">30 Days</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-label" for="invMaxUses">Max Uses</label>
+                  <select id="invMaxUses">
+                    <option value="1">1 Use</option>
+                    <option value="5">5 Uses</option>
+                    <option value="10">10 Uses</option>
+                    <option value="25">25 Uses</option>
+                    <option value="50">50 Uses</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="invContactName">Label / Contact Name</label>
+                  <input id="invContactName" type="text" maxlength="80" placeholder="Optional label" />
+                </div>
+              </div>
+              <label class="row" style="font-size:0.84rem;cursor:pointer;">
+                <input id="invPhoneRestrict" type="checkbox" style="width:auto;min-height:auto;" />
+                Restrict to a specific OTP-verified phone number
+              </label>
+              <div id="invPhoneWrap" class="hidden">
+                <label class="field-label" for="invPhoneInput">Recipient Phone (e.g. +91 9876543210)</label>
+                <input id="invPhoneInput" type="tel" placeholder="+91 9876543210" />
+              </div>
+              <button class="btn-primary full-width" type="submit">Generate Secure Invitation Link</button>
+            </form>
+            <div id="createdInviteBox" class="list-card hidden">
+              <div style="font-weight:700;color:var(--gold-bright);">Invitation Created — Share Options</div>
+              <input id="createdInviteUrl" type="text" readonly />
+              <div class="row">
+                <button id="shareWaBtn" class="btn-primary btn-sm" type="button">WhatsApp</button>
+                <button id="shareEmailBtn" class="btn-secondary btn-sm" type="button">Email</button>
+                <button id="copyInviteOnlyBtn" class="btn-secondary btn-sm" type="button">Copy Invite</button>
+                <button id="copyApkOnlyBtn" class="btn-secondary btn-sm" type="button">Copy APK</button>
+                <button id="shareBothBtn" class="btn-secondary btn-sm" type="button">Share Both</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div class="row-between">
+              <h3 style="margin:0;">ELITE GUARD Directory</h3>
+              <span id="dirCountChip" class="chip chip-idle">0</span>
+            </div>
+            <input id="dirSearchInput" type="text" placeholder="Search name, register ID, or department..." />
+            <div id="dirDeptFilters" class="filter-pills"></div>
+            <div id="directoryList" class="stack"></div>
+          </div>
+        </section>
+
+        <!-- PROTECTED VAULT VIEW -->
+        <section id="viewVault" class="workspace-view hidden stack">
+          <div class="disclosure-banner">
+            <strong>Content Protection Policy:</strong> Download, print, Save As, copy, and right-click are disabled inside this viewer. Tab switching automatically blurs confidential pages.
+            <em>Web browsers cannot block OS-level screenshots or external cameras.</em>
+          </div>
+          <div class="card paper-selector">
+            <select id="paperSelect"></select>
+            <button id="openPaperBtn" class="btn-primary" type="button">Open Protected Session</button>
+            <button id="closePaperBtn" class="btn-danger hidden" type="button">End Session</button>
+          </div>
+          <section id="viewerShell" class="viewer-shell hidden">
+            <div class="viewer-meta">
+              <div class="row">
+                <span id="paperBadge" class="chip chip-warn">ELITE_RESTRICTED</span>
+                <strong id="activePaperTitle">—</strong>
+              </div>
+              <div class="page-nav">
+                <button id="prevPageBtn" class="btn-secondary btn-sm" type="button">Prev</button>
+                <span id="pageIndicator" style="font-size:0.84rem;">Page 1 / 1</span>
+                <button id="nextPageBtn" class="btn-secondary btn-sm" type="button">Next</button>
+              </div>
+            </div>
+            <div id="protectedCanvasStage" class="protected-stage">
+              <canvas id="pdfRenderCanvas"></canvas>
+              <div id="structuredPaperCard" class="structured-card hidden"></div>
+              <div id="watermarkOverlay" class="watermark-overlay" aria-hidden="true"></div>
+            </div>
+          </section>
+        </section>
+
+        <!-- SHIELD TRACK MONITOR VIEW -->
+        <section id="viewShield" class="workspace-view hidden stack">
+          <div class="card stack">
+            <h3>SHIELD TRACK Activity &amp; Security Events</h3>
+            <div id="shieldSummaryGrid" class="summary-grid"></div>
+            <div id="shieldEventsList" class="stack"></div>
+          </div>
+        </section>
+
+        <!-- ADMIN PORTAL VIEW -->
+        <section id="viewAdminPortal" class="workspace-view hidden stack">
+          <div class="card card-gold">
+            <h3>Admin Portal (Your Managed Groups Only)</h3>
+            <p class="muted-text">Private groups belonging to other admins stay strictly hidden.</p>
+          </div>
+          <div id="adminManagedGroupsList" class="stack"></div>
+        </section>
+
+        <!-- OWNER PORTAL VIEW -->
+        <section id="viewOwner" class="workspace-view hidden stack">
+          <div class="filter-pills" id="ownerSubTabs">
+            <button class="pill-btn active" data-owner-tab="overview" type="button">Overview</button>
+            <button class="pill-btn" data-owner-tab="users" type="button">Users &amp; Roles</button>
+            <button class="pill-btn" data-owner-tab="invites" type="button">Invites &amp; APK</button>
+          </div>
+          <div id="ownerOverviewPane" class="stack">
+            <div class="card card-gold stack">
+              <div class="row-between">
+                <div>
+                  <h3 style="margin:0;">Global Emergency Lock</h3>
+                  <p class="muted-text">Halts confidential paper viewing across Android and Web instantly.</p>
+                </div>
+                <button id="ownerEmergencyToggleBtn" class="btn-danger btn-sm" type="button">Toggle Lock</button>
+              </div>
+            </div>
+            <div id="ownerStatsGrid" class="summary-grid"></div>
+            <div class="card stack">
+              <h3>Department Statistics (7 Standard Departments)</h3>
+              <div id="ownerDeptStatsList" class="stack"></div>
+            </div>
+          </div>
+          <div id="ownerUsersPane" class="stack hidden">
+            <div id="ownerUsersList" class="stack"></div>
+          </div>
+          <div id="ownerInvitesPane" class="stack hidden">
+            <div class="card card-gold stack">
+              <h3>Official App Release &amp; APK URL</h3>
+              <form id="ownerReleaseForm" class="stack">
+                <div class="grid-2">
+                  <div>
+                    <label class="field-label" for="relVersionName">Version Name</label>
+                    <input id="relVersionName" type="text" required value="1.0.0" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="relVersionCode">Build Number</label>
+                    <input id="relVersionCode" type="number" min="1" required value="1" />
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label" for="relApkUrl">Official Android APK HTTPS URL</label>
+                  <input id="relApkUrl" type="url" placeholder="https://github.com/org/repo/releases/download/.../elite-guard.apk" />
+                </div>
+                <div class="grid-2">
+                  <div>
+                    <label class="field-label" for="relFileSize">File Size Label</label>
+                    <input id="relFileSize" type="text" placeholder="e.g. 28 MB" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="relIosVersion">iOS Version (Optional)</label>
+                    <input id="relIosVersion" type="text" placeholder="e.g. 1.0.0" />
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label" for="relIosUrl">iOS TestFlight / App Store HTTPS URL (Optional)</label>
+                  <input id="relIosUrl" type="url" placeholder="https://testflight.apple.com/join/..." />
+                </div>
+                <div>
+                  <label class="field-label" for="relChecksum">SHA-256 Checksum (Optional)</label>
+                  <input id="relChecksum" type="text" />
+                </div>
+                <div>
+                  <label class="field-label" for="relNotes">Release Notes</label>
+                  <textarea id="relNotes" rows="2"></textarea>
+                </div>
+                <button class="btn-primary full-width" type="submit">Save Official Release</button>
+              </form>
+            </div>
+            <div class="card stack">
+              <h3>All Invitations</h3>
+              <div id="ownerInvitationsList" class="stack"></div>
+            </div>
+            <div class="card stack">
+              <h3>Joined Members via Invitations</h3>
+              <div id="ownerUsagesList" class="stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ALERTS VIEW -->
+        <section id="viewAlerts" class="workspace-view hidden stack">
+          <div class="card stack">
+            <h3>Notifications &amp; Security Alerts</h3>
+            <div id="alertsList" class="stack"></div>
+          </div>
+        </section>
+
+        <!-- PROFILE VIEW -->
+        <section id="viewProfile" class="workspace-view hidden stack">
+          <div class="card card-gold stack">
+            <div class="row-between">
+              <div class="row">
+                <img class="brand-logo" style="width:52px;height:52px;border-radius:14px;" src="assets/elite-guard-logo.png" alt="ELITE GUARD" />
+                <div>
+                  <h3 id="profileDisplayName" style="margin:0;">—</h3>
+                  <p id="profileEmail" class="muted-text"></p>
+                </div>
+              </div>
+              <span id="profileRoleBadge" class="chip chip-gold">Member</span>
+            </div>
+            <div id="ownerProtectedBadge" class="disclosure-banner hidden">
+              <strong>Protected Primary Owner Account:</strong> Governed strictly by verified primary owner credentials.
+            </div>
+            <form id="profileForm" class="stack">
+              <div class="grid-2">
+                <div>
+                  <label class="field-label" for="profNameInput">Display Name</label>
+                  <input id="profNameInput" type="text" maxlength="80" />
+                </div>
+                <div>
+                  <label class="field-label" for="profDesigInput">Designation</label>
+                  <input id="profDesigInput" type="text" maxlength="60" />
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="profDeptInput">Department</label>
+                <select id="profDeptInput"></select>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-label" for="profYearInput">Year / Level</label>
+                  <input id="profYearInput" type="text" maxlength="30" />
+                </div>
+                <div>
+                  <label class="field-label" for="profSectionInput">Section</label>
+                  <input id="profSectionInput" type="text" maxlength="20" />
+                </div>
+              </div>
+              <button class="btn-primary full-width" type="submit">Save Profile Changes</button>
+            </form>
+            <div class="row-between" style="padding-top:8px;border-top:1px solid var(--divider);">
+              <button id="themeToggleBtn" class="btn-secondary btn-sm" type="button">Switch to Light Cream Theme</button>
+              <button id="profileSignOutBtn" class="btn-danger btn-sm" type="button">Sign Out</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav id="bottomNav" class="bottom-nav" aria-label="Mobile Navigation"></nav>
+  </div>
+
+  <!-- Secure 9-Option Attachment Picker Modal -->
+  <div id="attachPickerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="attachPickerTitle">
+    <div class="modal-card">
+      <div class="row-between">
+        <div>
+          <h3 id="attachPickerTitle" style="margin:0;color:var(--gold-bright);">Secure File Attachments</h3>
+          <p class="muted-text" style="font-size:0.74rem;">Max 4 MB inline • Forwarding disabled • Authenticated members only</p>
+        </div>
+        <button id="closeAttachPickerBtn" class="btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <label class="attach-policy-row">
+        <span>
+          <strong>Allow Recipients to Download</strong>
+          <small id="attachAllowDownloadHint" class="muted-text" style="display:block;">View-Only mode (download blocked in app)</small>
+        </span>
+        <input id="attachAllowDownloadToggle" type="checkbox" style="width:auto;min-height:auto;" />
+      </label>
+      <div id="attachCategoryGrid" class="attach-category-grid"></div>
+    </div>
+  </div>
+
+  <!-- Secure Inline File Preview Modal -->
+  <div id="filePreviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="previewFileTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="row-between">
+        <div style="min-width:0;">
+          <h3 id="previewFileTitle" style="margin:0;color:var(--gold-bright);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Protected File</h3>
+          <p id="previewFileMeta" class="muted-text" style="font-size:0.74rem;"></p>
+        </div>
+        <button id="closeFilePreviewBtn" class="btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <div class="disclosure-banner" style="font-size:0.75rem;">
+        <strong>No Forward / No Reshare:</strong> Forwarding and permanent public URLs are disabled. All access is audited. <em>No browser can fully stop OS screenshots or external cameras.</em>
+      </div>
+      <div id="filePreviewStage" class="file-preview-stage"></div>
+      <div id="previewPolicyControls" class="row-between hidden">
+        <label class="row" style="font-size:0.82rem;cursor:pointer;">
+          <input id="previewAllowDownloadToggle" type="checkbox" style="width:auto;min-height:auto;" />
+          Allow group download
+        </label>
+        <button id="previewDeleteFileBtn" class="btn-danger btn-sm" type="button">Delete File</button>
+      </div>
+      <div class="row-between">
+        <button id="previewToggleAuditBtn" class="btn-secondary btn-sm" type="button">View Audit Trail</button>
+        <button id="previewDownloadBtn" class="btn-primary btn-sm hidden" type="button">Download Authorized Copy</button>
+      </div>
+      <div id="previewAuditList" class="audit-list hidden"></div>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="firebase-config.example.js"></script>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>
